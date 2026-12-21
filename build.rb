@@ -121,7 +121,7 @@ Dir.mktmpdir do |tmp|
     name=Bunker Companions
     id=fishy.bunkercompanions
     description=Four companion species for the Underdogs DLC. #{adults ? 'Adult adoption.' : 'Young and adult stages.'}#{obs ? ' Experimental solo HUD.' : ''} Designs by ZipZipPipe and 上善无形. Noncommercial fan project.
-    version=v0.2.0
+    version=v0.3.0
     author=fishy
     tags=pets
   META

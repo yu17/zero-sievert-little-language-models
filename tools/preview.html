@@ -43,12 +43,13 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 @media(max-width:580px){.grid{grid-template-columns:1fr}.controls{gap:10px}.about .line{min-height:0}}
 </style>
 <header><div class="container">
-<div><small>ZERO SIEVERT &nbsp; / &nbsp; PET REGISTER &nbsp; · &nbsp; 02</small><h1>Bunker companions</h1></div>
+<div><small>ZERO SIEVERT &nbsp; / &nbsp; PET REGISTER &nbsp; · &nbsp; 03</small><h1>Bunker companions</h1></div>
 <div class="label">4 species &nbsp; / &nbsp; 2 ages &nbsp; / &nbsp; 34 × 17 px</div>
 </div></header>
 <main class="container">
 <div class="controls">
 <label>Animation<select id="pose"><option value="idle2">Signature idle</option><option value="idle">Standing</option><option value="run">Run</option><option value="sleep">Sleep</option><option value="sniff">Sniff</option><option value="howl">Howl</option><option value="bark">Alert</option><option value="sit">Sit</option><option value="paw">Paw</option><option value="rollover">Roll over</option><option value="playdead">Play dead</option><option value="headshake">Head shake</option><option value="headtilt">Head tilt</option><option value="bowl">Bowl drop study</option></select></label>
+<label id="rollMode" hidden>Roll playback<select id="roll"><option value="game">In-game sequence</option><option value="cells">Raw strip</option></select></label>
 <label>Life stage<select id="age"><option value="both">Both ages</option><option value="adult">Adult</option><option value="youth">Youth</option></select></label>
 <label>Zoom<select id="zoom"><option value="auto">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="4">4×</option><option value="6">6×</option></select></label>
 <label>Ground<select id="terrain"><option value="0">Forest</option><option value="1">Bunker</option><option value="2">Snow</option></select></label>
@@ -57,16 +58,28 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 </div>
 <section class="grid" id="grid"></section>
 <p class="legend" id="legend"></p>
-<footer>Offline preview of the exported PNG strips. The game chooses when pet lines play. Dialogue samples and animation controls are independent. The colored ground is a contrast test. Fan designs by ZipZipPipe, with 溟月 by 上善无形.</footer>
+<footer>Offline review of the exported PNGs. You can pair any pose with any line. Next line cycles through alternatives in order. The game chooses randomly within each triggered group. The backgrounds test contrast. Fan designs by ZipZipPipe, with 溟月 by 上善无形.</footer>
 </main>
 <script>
 'use strict';
 const data=/* DATA */;
 const el=id=>document.getElementById(id);
-const nativeNames={woof:'Greeting',woof_big:'Loud call',yip:'Young call',growl:'Warning',attack:'Attack',yelp:'Pet hurt',howl:'Howl',whine:'Whine',huff:'Huff',hiss:'Hiss',purr:'Purr',dig:'Dig',crunch:'Eating',bleh:'Dislikes food',dizzy:'Dizzy',hunt:'Hunting',hunt_got:'Caught prey',hunt_miss:'Missed prey',heavy:'Pack full',praise:'Player praise',young_days:'Growth timer',young_home:'Stay at home',young_grown:'Grown up'};
+const nativeNames={woof:'Ordinary call',woof_big:'Low call',yip:'High call',growl:'Warning',attack:'Attack',yelp:'Pet hurt',howl:'Howl',whine:'Whine',huff:'Huff',hiss:'Hiss',purr:'Purr',dig:'Dig',crunch:'Eating',bleh:'Dislikes food',dizzy:'Dizzy',hunt:'Hunting',hunt_got:'Caught prey',hunt_miss:'Missed prey',heavy:'Pack full',praise:'Player praise',young_days:'Growth timer',young_home:'Stay at home',young_grown:'Grown up'};
 const extraNames={player_damaged:'Player hit',player_healed:'Healing',weather_changed:'Weather',emission:'Emission',night:'Nightfall',extraction_started:'Extraction',extraction_cancelled:'Left extraction'};
 for(const [group,labels] of [['native',nativeNames],['extra',extraNames]])for(const [id,name] of Object.entries(labels))el(group).append(new Option(name,id));
 const names=Object.keys(data.chars);
+// The game mirrors the second pass through cells 1–6 and lands on cell 7.
+const rollSteps=[0,1,2,3,4,5,6,-1,-2,-3,-4,-5,-6,1,2,3,4,5,6,7];
+const gameRoll=()=>el('pose').value==='rollover' && el('roll').value==='game';
+const tips={
+ bark:'DeepSeek braces, ChatGPT spreads a wing, Claude points and Gemini springs forward. Greetings and attacks also use this strip.',
+ howl:'Greeting and song pose. Each companion performs a different call. For the damage reaction, choose Bowl drop study.',
+ bowl:'DeepSeek’s HP loss can trigger the adult portrait in the experimental HUD. The youth drop is a study. Other companions stand still.',
+ headshake:'A refused trick. Watch the face turn through center to the left and back while the feet stay planted.',
+ headtilt:'A puzzled reaction. The head slides up to two pixels right. In play the final offset is held.',
+ rollover:'Roll playback can show either the 20-step trick with a mirrored middle pass or the eight exported cells.',
+ idle2:'The signature idle can play for about 1.5 seconds. DeepSeek flips her basin into her hands and puts it back on.'
+};
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, tracks=[], variant=0, last=performance.now();
 function samples(){
  const event=el('event').value, extra=event in extraNames;
@@ -78,7 +91,9 @@ function samples(){
   el(key+'-line').textContent=sample?'“'+sample.replace('[N]','3').replace('[NAME]',data.chars[key].name)+'”':'Cat preset only';
  });
  el('another').disabled=extra || !names.some(key=>Array.isArray(data.words[key][event]) && data.words[key][event].length>1);
- el('legend').textContent=(el('pose').value==='bowl'?'The experimental build uses the adult bowl drop in a HUD portrait. The other three show standing poses. The game has no documented pet hurt strip. ':'')+(extra?'The extra HUD reactions use an experimental solo build. The active species lookup still needs testing in the game.':'The growth build includes both stages. The adult build skips the growth period. Youths stay in the bunker.');
+ const note=extra?'Experimental solo HUD. Finding the active pet still needs an in-game test.':
+   ['woof','woof_big','yip'].includes(event)?'Pitch selects the call. In a normal adult bark, expect High call for DeepSeek and Gemini, Ordinary call for ChatGPT and Claude.':'';
+ el('legend').textContent=[tips[el('pose').value],note].filter(Boolean).join(' ') || 'Growth includes both ages. Youths stay in the bunker. The adults package skips the growth period.';
 }
 function resize(){
  for(const t of tracks){
@@ -91,14 +106,19 @@ function resize(){
 function draw(){
  for(const t of tracks){
   if(!t.img.naturalWidth)continue;
-  const frame=Math.floor(t.pos)%t.spec.frames;
+  const count=gameRoll()?rollSteps.length:t.spec.frames;
+  const step=Math.floor(t.pos)%count;
+  const cell=gameRoll()?rollSteps[step]:step;
+  const frame=Math.abs(cell);
+  t.canvas.style.transform=cell<0?'scaleX(-1)':'';
   const ctx=t.canvas.getContext('2d');
   ctx.imageSmoothingEnabled=false;
   ctx.clearRect(0,0,34,17);ctx.drawImage(t.img,frame*34,0,34,17,0,0,34,17);
-  t.caption.textContent=(frame+1)+' / '+t.spec.frames+'   ·   '+t.spec.fps+' fps   ·   '+t.zoom+'×';
+  t.caption.textContent=(step+1)+' / '+count+(cell<0?' · mirrored':'')+'   ·   '+t.spec.fps+' fps   ·   '+t.zoom+'×';
  }
 }
 function load(){
+ el('rollMode').hidden=el('pose').value!=='rollover';
  el('grid').replaceChildren();tracks=[];
  for(const [i,key] of names.entries()){
   const c=data.chars[key],article=document.createElement('article');
@@ -123,7 +143,12 @@ function load(){
 function setPlay(v){playing=v;el('pause').textContent=v?'Pause':'Play'}
 el('pause').onclick=()=>setPlay(!playing);
 el('step').onclick=()=>{setPlay(false);for(const t of tracks)t.pos=Math.floor(t.pos)+1;draw()};
-el('pose').onchange=()=>{if(el('pose').value==='bowl')el('event').value='yelp';variant=0;load()};
+el('pose').onchange=()=>{
+ const sample={howl:'howl',bowl:'yelp',bark:'growl',headshake:'huff'}[el('pose').value];
+ if(sample)el('event').value=sample;
+ variant=0;load();
+};
+el('roll').onchange=load;
 el('age').onchange=load;el('zoom').onchange=resize;
 el('event').onchange=()=>{variant=0;samples()};
 el('another').onclick=()=>{variant++;samples()};

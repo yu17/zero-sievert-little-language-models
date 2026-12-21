@@ -5,16 +5,15 @@ YOUTH = {
     tail:[6,9,%w[b...B bBbBb ..Db ..DBb ...DBbb .....nn]],
     hair:[12,9,%w[..BBb ..Bbb .BbBn BBbn Hb]],
     head:[12,4,%w[
-      ....mRRMM
-      ...mMRRMMm
-      ..mRRMMmMMm
+      ....Bb
+      .....BWwWw
+      ...WwBHHBw
       .bBBBHBBBBB
-      bHBbBBPBPPB
+      bHBbBBPBPPBb
       .bHbBPEPPEb
-      ...bbpEPPEb
+      ...bbpEPPEP
       ....nbPPpp
     ]],
-    bare:[12,4,%w[....Bb .....BWwWw ...WwBHHBw]],
     coat:[14,12,%w[.nBWwWn .nWWWWbn nwWWwWwn]],
     foot:'n'
   },

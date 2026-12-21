@@ -30,26 +30,66 @@ def png(raw, count):
     assert len(rows)==h*span and not any(rows[::span])
     alpha=[rows[i*span+4:(i+1)*span:4] for i in range(h)]
     heights=[]
+    cells=[]
     for frame in range(count):
         block=[r[frame*34:(frame+1)*34] for r in alpha]
         assert set(b''.join(block))=={0,255}
         assert not any(r[0] or r[-1] for r in block)
         heights.append(17-next(y for y,row in enumerate(block) if any(row)))
-    return heights, any(alpha[-1])
+        cells.append(tuple(rows[offset:offset+34*4] for offset in
+                           (y*span+1+frame*34*4 for y in range(h))))
+    return heights, any(alpha[-1]), cells
+
+def motion(frames, actor, stage):
+    """Check exported pixels, independent of the pose generator."""
+    def pixels(image):
+        return {(x,y,row[4*x:4*x+4]) for y,row in enumerate(image)
+                for x in range(34) if row[4*x+3]}
+
+    rest=frames['idle'][0]
+    roll=frames['rollover']
+    assert len(roll)==8 and roll[-1]==rest and len(set(roll[1:7]))==6
+    for i,cell in enumerate(roll[1:7],1):
+        # The tucked silhouette stays compact. A second upright sprite
+        # leaves a stationary tail, feet or face through the rotating poses.
+        xs=[x for row in cell for x in range(34) if row[4*x+3]]
+        assert max(xs)-min(xs)<20, (actor,stage,'wide roll',i)
+        if i>1:
+            turned=pixels(cell)
+            assert len(turned & pixels(roll[1]))<len(turned)//2, (actor,stage,'ghost',i)
+    # Face movement must leave the boots and hem anchored.
+    def eyes(cell):
+        return sorted(x for row in cell for x in range(34)
+                      if row[4*x:4*x+4]==bytes.fromhex('211830ff'))
+    tilt=frames['headtilt']
+    shake=frames['headshake']
+    assert all(cell[13:]==rest[13:] for cell in tilt+shake), (actor,stage,'feet')
+    assert len(eyes(rest))==2
+    for offset in (1,2):
+        assert eyes(tilt[offset])==[x+offset for x in eyes(rest)]
+    assert sum(eyes(shake[0]))>sum(eyes(shake[1]))>sum(eyes(shake[2]))
+    assert eyes(shake[2])==sorted(36-x for x in eyes(rest)) and shake[-1]==rest
+    for action,n in [('bark',9),('howl',12)]:
+        cells=frames[action]
+        assert len(cells)==n and cells[0]==cells[-1]==rest
+        assert len({cell[13:] for cell in cells})>=3, (actor,stage,action,'static body')
+    assert frames['bark'][2][13:]!=rest[13:]
 
 for key in ('words','context'):
     assert review[key]==json.loads((ROOT/'content'/f'{key}.json').read_text())
 for actor,atlas in review['atlas'].items():
     heights=[]
     for stage in ['adult','youth']:
+        frames={}
         for anim,row in atlas[stage].items():
             img=base64.b64decode(row['src'])
-            height, grounded=png(img,row['frames'])
+            height, grounded, frames[anim]=png(img,row['frames'])
             assert grounded,(actor,stage,anim)
             if anim=='idle':
                 heights.append(height[0])
             if anim=='bowl':
                 assert img==(ROOT/f'design/bowl-{stage}.png').read_bytes()
+        motion(frames,actor,stage)
     assert heights[0]>heights[1]
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
 for flavor in ('adults','growth','growth-observations'):
@@ -61,6 +101,7 @@ for flavor in ('adults','growth','growth-observations'):
         meta=z.read(root+'meta.ini').decode()
         assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
         assert '[net]' not in meta and 'ModPost' not in init
+        assert 'version=v0.3.0' in meta
         assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
         if flavor.endswith('observations'):
             assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()

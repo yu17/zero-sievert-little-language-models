@@ -1,17 +1,24 @@
-# Bunker Companions · revision 02
+# Bunker Companions · revision 03
 
-[Open the interactive sprite preview](Preview.html) · [Illustrated profiles](Bunker-Companions.pdf) · [Dialogue and API findings](design/dialogue.md) · [Design decisions and credits](design/characters.md)
+[Open the interactive sprite preview](Preview.html) · [When the pets speak](design/behavior.md) · [Hats and skills](design/equipment.md) · [Illustrated profiles](Bunker-Companions.pdf) · [Dialogue and API findings](design/dialogue.md) · [Design decisions and credits](design/characters.md)
 
 Four separate species for Nina’s adoption screen in ZERO Sievert. Each has one breed, its own English words and independent adult and youth sprites. All builds need **Mod API 5 and the Underdogs (and cats!) DLC**. Nothing has been installed. The packages have passed offline checks. The game has not been launched to test them.
 
 ![Adult row above the youth row. DeepSeek, ChatGPT, Claude and Gemini from left to right.](design/comparison.png)
 
+## What to review in revision 03
+
+* **Alert** shows DeepSeek planting her feet, GPT opening a wing, Claude pointing and Gemini springing forward. **Howl** uses separate musical gestures for greetings and songs. **Bowl drop study** shows the injury experiment.
+* **Roll over** defaults to the game’s 20-step sequence. Switch to **Raw strip** to inspect the eight separate cells. **Head tilt** moves the head slightly right. **Head shake** turns through center to the left and back.
+* Both ages keep their own sprites. The hands and props sit lower. DeepSeek wears the wider [steel basin from the reference](gj-meme-1069.png). The illustrated profiles have also been updated.
+* Read [the behavior report](design/behavior.md) for line selection, timing, combat and the optional observation triggers. [Nina’s hats and learned tricks](design/equipment.md) explains which parts the public API can change.
+
 ## Which package to try
 
 | ZIP | What it does |
 | --- | --- |
-| [Adults](dist/Bunker-Companions-adults.zip) | **First test.** Adopt adults immediately and try all four in raids. 52 strips and 394 frames. |
-| [Growth](dist/Bunker-Companions-growth.zip) | Recommended for normal play once tested. Adds the younger versions and the game's growth period. Youths stay in the bunker. 104 strips and 788 frames. |
+| [Adults](dist/Bunker-Companions-adults.zip) | **First test.** Adopt adults immediately and try all four in raids. 52 strips and 410 frames. |
+| [Growth](dist/Bunker-Companions-growth.zip) | Recommended for normal play once tested. Adds the younger versions and the game's growth period. Youths stay in the bunker. 104 strips and 820 frames. |
 | [Growth with experimental observations](dist/Bunker-Companions-growth-observations.zip) | Same art and growth, plus solo raid captions and an adult DeepSeek portrait that reacts to HP loss. Uses undocumented pet fields. Test separately. |
 
 All three are alternative builds of the same mod, with the same folder, mod ID and breed IDs. Keep **one** enabled. Each ZIP contains a `Bunker Companions/` folder with `meta.ini`, `icon.png`, `init.script`, the sprite assets and credits. None makes network requests. The separate project in `../zero-sievert-pets` was left unchanged.
@@ -28,7 +35,7 @@ All three are alternative builds of the same mod, with the same folder, mod ID a
 
 The preview is a self-contained HTML file. It reads the actual exported PNG frames. Switch between the two ages, compare 1× native and enlarged sprites against three backgrounds, pause or step through a strip and audition the text. The preview lets you try any line with any pose. The game controls when a built-in line or pose fires.
 
-* Edit [adult](art/adult.rb) and [youth](art/youth.rb) pixel layers, [poses](art/pose.rb) and [animation timing](art/motion.rb). Each letter is one pixel. A dot is transparent. The compiler supplies a one-pixel outline.
+* Edit [adult](art/adult.rb) and [youth](art/youth.rb) pixel layers, [poses](art/pose.rb), [gestures](art/gestures.rb), [head turns](art/turn.rb), [rolls](art/roll.rb), [basin art](art/basin.rb) and [animation timing](art/motion.rb). Each letter is one pixel. A dot is transparent. The compiler supplies a one-pixel outline.
 * Edit [species and tuning](content/characters.json), [native words](content/words.json) or [optional captions](content/context.json). Caption columns follow the character order in the JSON. Keep IDs stable when revising a released build.
 * Build from this folder using Ruby 2.6 or newer with its standard library and the `zip` command. Python 3 runs the read-only package checks. No downloaded dependencies or game data are needed.
 
@@ -39,7 +46,7 @@ ruby build.rb --observations
 python3 tools/verify.py
 ```
 
-The builder updates the named ZIP, the comparison images, the bowl studies and `Preview.html`. `tools/verify.py` checks the PNG headers, chunk checksums, transparency, frame edges, strip dimensions, stage sizes, script references and preview data in all three packages. The profile PDF is separate. To update it on this Mac, edit [the profile source](tools/profiles.swift) and run `swift tools/profiles.swift /private/tmp/bunker-profiles.png` with the sibling reference images present.
+The builder updates the named ZIP, the comparison images, the bowl studies and `Preview.html`. `tools/verify.py` checks the PNG headers, chunk checksums, transparency, frame edges, strip dimensions, stage sizes, rollover silhouettes, head and body movement, script references and preview data in all three packages. The profile PDF is separate. To update it on this Mac, edit [the profile source](tools/profiles.swift) and run `swift tools/profiles.swift /private/tmp/bunker-profiles.png` with the sibling reference images present.
 
 ## Version notes
 

@@ -30,28 +30,22 @@ ADULT = {
     ]],
     hair:[10,6,%w[....BBB ...BBbb ...Bbbn ..HBbbn ..Bbbb .BBbbn HBBbn bHb]],
     head:[11,1,%w[
-      ......mmMMM
-      .....mMRRMMM
-      ....mMRRMmMMm
-      ...mRRRMMMMMRm
-      ....nbBBHHBBn
-      .bBbbBHPBBPPb
-      ..bHbbBPEPPEP
-      ....nbBpEPPEP
-      .....nbbPPpp
-    ]],
-    bare:[11,1,%w[
       .....Bb
       ......B.WwWw
       .....WwWHHBBw
       ....WBHHBBBBB
+      ...BnbBBHHBBn
+      bHBbbBHPBBPPbbB
+      .bHbbBBPEPPEPH
+      ....nbBpEPPEP
+      .....nbbPPpp
     ]],
     coat:[13,10,%w[
       ..nBBWWnn.
       .nDbnWWwn.
       .wnWwWWWw.
-      bDWWWWWWwn
-      nwwWWwWwwn
+      bDWWbBBWWn
+      nwwWWBWWwn
     ]],
     foot:'n', accent:'W'
   },

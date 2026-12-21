@@ -2,7 +2,7 @@
   "deepseek": {
     "woof": ["Rice yet?", "Still thinking.", "Bowl's ready!"],
     "woof_big": ["Lunch break!", "I'm a whale!"],
-    "yip": ["Tiny bowl!", "More rice?"],
+    "yip": ["Fill it to the rim!", "More rice?"],
     "growl": ["Danger. Get down!", "Something's close!"],
     "attack": ["Hands off my rice!", "Tail slap!"],
     "yelp": ["Ow! My bowl!", "That rang!", "Ouch!"],
