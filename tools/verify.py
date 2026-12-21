@@ -1,0 +1,89 @@
+"""Read-only smoke test of every package, PNG header, frame and preview source."""
+import base64
+import json
+import re
+import struct
+from pathlib import Path
+import zipfile
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+page = (ROOT / 'Preview.html').read_text()
+review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
+anims = 'idle run idle2 sleep sniff howl bark sit paw rollover playdead headshake headtilt'.split()
+def png(raw, count):
+    assert raw[:8] == b'\x89PNG\r\n\x1a\n'
+    w, h, bits, mode = struct.unpack_from('>IIBB',raw,16)
+    assert (w,h,bits,mode)==(34*count,17,8,6)
+    data = bytearray()
+    idx=8
+    while idx<len(raw):
+        length, kind = struct.unpack_from('>I4s',raw,idx)
+        idx+=8
+        body=raw[idx:idx+length]
+        assert zlib.crc32(kind+body)==struct.unpack_from('>I',raw,idx+length)[0]
+        if kind==b'IDAT':
+            data+=body
+        idx+=length+4
+    rows=zlib.decompress(data)
+    span=w*4+1
+    assert len(rows)==h*span and not any(rows[::span])
+    alpha=[rows[i*span+4:(i+1)*span:4] for i in range(h)]
+    heights=[]
+    for frame in range(count):
+        block=[r[frame*34:(frame+1)*34] for r in alpha]
+        assert set(b''.join(block))=={0,255}
+        assert not any(r[0] or r[-1] for r in block)
+        heights.append(17-next(y for y,row in enumerate(block) if any(row)))
+    return heights, any(alpha[-1])
+
+for key in ('words','context'):
+    assert review[key]==json.loads((ROOT/'content'/f'{key}.json').read_text())
+for actor,atlas in review['atlas'].items():
+    heights=[]
+    for stage in ['adult','youth']:
+        for anim,row in atlas[stage].items():
+            img=base64.b64decode(row['src'])
+            height, grounded=png(img,row['frames'])
+            assert grounded,(actor,stage,anim)
+            if anim=='idle':
+                heights.append(height[0])
+            if anim=='bowl':
+                assert img==(ROOT/f'design/bowl-{stage}.png').read_bytes()
+    assert heights[0]>heights[1]
+    print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
+for flavor in ('adults','growth','growth-observations'):
+    stages=['adult'] if flavor=='adults' else ['adult','youth']
+    with zipfile.ZipFile(ROOT/'dist'/f'Bunker-Companions-{flavor}.zip') as z:
+        assert z.testzip() is None
+        root='Bunker Companions/'
+        init=z.read(root+'init.script').decode()
+        meta=z.read(root+'meta.ini').decode()
+        assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
+        assert '[net]' not in meta and 'ModPost' not in init
+        assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
+        if flavor.endswith('observations'):
+            assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()
+            assert 'SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,' in init
+            assert review['atlas']['deepseek']['adult']['bowl']['frames']==11
+            assert (ROOT/'content/observations.script').read_text() in init
+        assert init.count('PetSpeciesAdd(')==4 and init.count('PetBreedAdd(')==4
+        assert init.rindex('PetSpeciesAdd(')<init.index('PetBreedAdd(')
+        assert init.count('puppy_sprites:')==(4 if 'youth' in stages else 0)
+        assert init.count('(')==init.count(')') and init.count('{')==init.count('}')
+        files=re.findall(r'file: "(.+?)",\s*frames: (\d+),\s*fps: (\d+)',init)
+        count=0
+        assert len(files)==4*len(stages)*len(anims)==sum('/sprites/' in f and f.endswith('.png') for f in z.namelist())
+        for file,n,fps in files:
+            _,actor,age,anim=file[:-4].split('/')
+            assert age in stages and anim in anims
+            spec=review['atlas'][actor][age][anim]
+            assert (int(n),int(fps))==(spec['frames'],spec['fps'])
+            assert z.read(root+file)==base64.b64decode(spec['src'])
+            count+=int(n)
+        assert len(set(x[0] for x in files))==len(files)
+        for row in review['words'].values():
+            for words in row.values():
+                for s in words if isinstance(words,list) else [words]:
+                    assert json.dumps(s) in init
+        print(f'{flavor}  {len(files)} strips / {count} frames  OK')
