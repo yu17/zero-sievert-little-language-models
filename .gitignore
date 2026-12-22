@@ -1,6 +1,7 @@
 /private-saves/
 /workshop/
-/dist/*-growth-items-*.zip
+# Keep local builds out of Git until the matching manual release is published.
+/dist/*-v*.zip
 /design/adults-concept.png
 the-last-ration*.png
 .DS_Store

@@ -45,7 +45,7 @@ module Motion
     run = [1,3,2,0,1,3,2,0].each_with_index.map do |stride,i|
       {step:stride,sprint:true,swing:[0,-1,-1,0,0,-1,-1,0][i],
        bow:[0,1,1,0][i%4],lift:i%4==0 ? 1 : 0,tail_up:i%4,
-       arm:i<4 ? :back : :front,item: :none}
+       arm:i<4 ? :back : :running,item: :none}
     end
     special = case name
     when 'deepseek'
@@ -59,7 +59,7 @@ module Motion
        {item: :ledger,phase:2}, {item: :ledger}, {item: :ledger,bow:1}, {phase:1}, {}, {blink:true}]
     when 'gemini'
       [0,1,2,2,3,1,2,2,3,0].each_with_index.map do |n,i|
-        {phase:n,bow:i==3 || i==7 ? 1 : 0,step:[0,3,1,1,2][i%5],tail_up:n,
+        {item: :star_reach,phase:n,bow:i==3 || i==7 ? 1 : 0,step:[0,3,1,1,2][i%5],tail_up:n,
          swing:i.even? ? -1 : 0,lift:i==4 || i==8 ? 1 : 0,blink:i==9}
       end
     end

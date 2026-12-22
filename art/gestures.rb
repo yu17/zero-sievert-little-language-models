@@ -18,10 +18,11 @@ module Gestures
       layer([16,11+@a,%w[.MWw.wWM. KDWWwWWDK KDDDKDDDK .KKKKKKK.]],dx,dy)
       layer([16,13+@a,%w[P.......p]],dx,dy)
       layer([n==1 ? 20 : 19,10+@a,%w[.W WW]],dx,dy) if n>0
-    when :star
-      # The hand follows the spark from below at arm's length.
+    when :star, :star_reach
+      # Keep the spark on its own arc. Tuck the cuff in during the signature idle.
       sx,sy=[[0,0],[1,-2],[2,-3],[1,-1]][n]
-      layer([21,11+@a,%w[.nb .nbwWP]],dx,dy+(n==0 ? 1 : 0))
+      sleeve=item==:star_reach ? '.nbwP' : '.nbwWP'
+      layer([21,11+@a,['.nb',sleeve]],dx,dy+(n==0 ? 1 : 0))
       layer([26,7+@a,%w[.T. TRT .t.]],sx,sy)
     end
   end
@@ -29,6 +30,8 @@ module Gestures
   def arms(style,dx,dy)
     y=11+@a
     case style
+    when :running
+      layer([21,y,%w[.nb. .wPP]],dx,dy)
     when :front
       layer([21,y,%w[.nb.. .nbwPP]],dx,dy)
     when :back

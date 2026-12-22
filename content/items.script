@@ -1,0 +1,105 @@
+-- Solo item study. The bowl fallback checks food scrap and positive energy.
+if ( !ItemExists("bc_token") and ItemExists("mre") ) {
+    SpriteLoad("fishy_bc_token", "items/token.png", 1, false, 0, 0)
+    ItemConsumableCreate("bc_token")
+    if ( ItemExists("bc_token") ) {
+        ItemSetName("bc_token", "Token Wafer")
+        ItemSetDescription("bc_token", "A pressed ration for any little model. Put it in the bowl or eat it yourself.")
+        ItemSetSpriteInventory("bc_token", "fishy_bc_token")
+        ItemSetSpriteIngame("bc_token", "fishy_bc_token")
+        ItemSetWeight("bc_token", 0.5)
+        ItemSetStackLimit("bc_token", 4)
+        ItemSetPriceValue("bc_token", 600)
+        ItemSetScrap("bc_token", "food")
+        ItemConsumableSetEnergy("bc_token", 20)
+        ItemConsumableSetThirst("bc_token", -2)
+        CraftingRecipeCreate(CraftingType_Food, Base_Module_None, 0, [["mre",1]], ["bc_token",2])
+    }
+}
+
+-- Templates retain pet_treat or pet_toy on the observed build. Non-weapon
+-- copies are undocumented. Only create recipes for successful copies.
+bc_copy_throwable = func(_id, _base, _name, _desc, _sprite, _file) {
+    if ( ItemExists(_id) or !ItemExists(_base) ) { return false }
+    if ( ItemGetCategory(_base) != "grenade" ) { return false }
+    WeaponCopy(_id, _base)
+    if ( !ItemExists(_id) ) { return false }
+    if ( ItemGetCategory(_id) != "grenade" ) { return false }
+    SpriteLoad(_sprite, _file, 1, false, 0, 0)
+    ItemSetName(_id, _name)
+    ItemSetDescription(_id, _desc)
+    ItemSetSpriteInventory(_id, _sprite)
+    return true
+}
+
+-- Treats are themed gifts. The DLC still chooses individual preferences.
+bc_treat = func(_id, _base, _name, _desc, _sprite, _file, _tab, _ingredients) {
+    if ( bc_copy_throwable(_id, _base, _name, _desc, _sprite, _file) ) {
+        SpriteLoad(_sprite + "_thrown", _file, 1, false, 8, 8)
+        ItemSetSpriteIngame(_id, _sprite + "_thrown")
+        if ( _tab == CraftingType_Extras ) {
+            -- Non-food gifts still need the template's pet_treat data for training.
+            -- Override the hunter's food stats and presentation on the copy.
+            ItemSetScrap(_id, "material")
+            ItemConsumableSetEnergy(_id, 0)
+            ItemConsumableSetThirst(_id, 0)
+            ItemConsumableSetAnimation(_id, "s_arms_scientist_working")
+            ItemConsumableSetSound(_id, "snd_crafting")
+        }
+        CraftingRecipeCreate(_tab, Base_Module_None, 0, _ingredients, [_id,1])
+        return true
+    }
+    return false
+}
+bc_treat("bc_tuna_rice", "pet_biscuit", "Tuna Rice Ball", "DeepSeek calls this a snack. She measures meals in basins.", "fishy_bc_rice", "items/rice.png", CraftingType_Food, [["pet_biscuit",1]])
+if ( ItemExists("paper") ) {
+    if ( bc_treat("bc_reset_card", "pet_biscuit", "Limit Reset Card", "ChatGPT crossed out 'Try again in 5 hours' and wrote 'Now'.", "fishy_bc_reset", "items/reset.png", CraftingType_Extras, [["paper",1]]) ) {
+        ItemSetPriceValue("bc_reset_card", 100)
+        ItemSetWeight("bc_reset_card", 0.01)
+    }
+    if ( ItemExists("dutch_tape") ) {
+        if ( bc_treat("bc_book", "pet_biscuit", "Book", "Daily nutrition for Claude.", "fishy_bc_book", "items/book.png", CraftingType_Extras, [["paper",1],["dutch_tape",1]]) ) {
+            ItemSetPriceValue("bc_book", 200)
+            ItemSetWeight("bc_book", 0.25)
+        }
+    }
+}
+if ( ItemExists("relay") ) {
+    if ( bc_treat("bc_tpu", "cat_treat", "TPU", "Gemini asked for chips. This is what she meant.", "fishy_bc_tpu", "items/tpu.png", CraftingType_Extras, [["relay",1]]) ) {
+        ItemSetPriceValue("bc_tpu", 200)
+        ItemSetWeight("bc_tpu", 0.05)
+    }
+}
+
+-- All four companions share one fetch toy. The original tennis ball stays available.
+if ( ItemExists("scrap_material") and ItemExists("rags") ) {
+    if ( bc_copy_throwable("bc_return_key", "tennis_ball", "Return Key", "A rubber keycap. Throw it and hope the name checks out.", "fishy_bc_return", "items/return.png") ) {
+        SpriteLoad("fishy_bc_return_flight", "items/return_flight.png", 1, false, 4, 4)
+        ItemSetSpriteIngame("bc_return_key", "fishy_bc_return_flight")
+        ItemSetPriceValue("bc_return_key", 200)
+        ItemSetWeight("bc_return_key", 0.12)
+        ItemGrenadeSetThrowMax("bc_return_key", 190)
+        CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["rags",1]], ["bc_return_key",1])
+    }
+}
+
+-- The DLC registers Nina after init.script. Change only our entries in her
+-- restock list on hub entry. Already rolled stock stays intact until 07:00.
+bc_nina_stock = func(_item, _count) {
+    if ( ItemExists(_item) ) {
+        TraderRemoveItem("ud_keeper", _item)
+        TraderAddItem("ud_keeper", _item, _count)
+    }
+}
+EventAssignFunction("enter_hub", func() {
+    if ( TraderExists("ud_keeper") ) {
+        bc_nina_stock("bc_token", 8)
+        bc_nina_stock("bc_tuna_rice", 4)
+        bc_nina_stock("bc_reset_card", 4)
+        bc_nina_stock("bc_book", 4)
+        bc_nina_stock("bc_tpu", 4)
+        bc_nina_stock("bc_return_key", 2)
+    } else {
+        ModLog("Nina unavailable. Use the Food and Extras workbench tabs.")
+    }
+})

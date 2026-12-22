@@ -15,7 +15,9 @@ identity = json.loads((ROOT/'content/identity.json').read_text())
 assert identity == dict(name='Little Language Models', folder='Bunker Companions', id='fishy.bunkercompanions')
 stem = identity['name'].replace(' ', '-')
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--growth-only', action='store_true', help='Verify the standard Growth package on its own.')
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--growth-only', action='store_true', help='Verify the standard Growth package on its own.')
+mode.add_argument('--items', action='store_true', help='Verify the optional item study.')
 args = parser.parse_args()
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
@@ -56,6 +58,13 @@ def motion(frames, actor, stage):
                 for x in range(34) if row[4*x+3]}
 
     rest=frames['idle'][0]
+    # Use the skin pixels below the chin. The spark and head extend past the hand.
+    def hand_tip(frame):
+        return max(x for x,y,c in pixels(frame) if y >= 12 and c == bytes.fromhex('ffd9acff'))
+    assert [hand_tip(f) for f in frames['run'][4:]] == [24]*4, (actor,stage,'run hand')
+    if actor=='gemini':
+        assert hand_tip(rest)==26
+        assert all(hand_tip(f)==25 for f in frames['idle2']), (stage,'spark hand')
     roll=frames['rollover']
     assert len(roll)==8 and roll[-1]==rest and len(set(roll[1:7]))==6
     for i,cell in enumerate(roll[1:7],1):
@@ -134,7 +143,8 @@ for actor,atlas in review['atlas'].items():
         motion(frames,actor,stage)
     assert heights[0]>heights[1]
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
-for flavor in ('growth',) if args.growth_only else ('adults','growth','growth-observations'):
+flavors = ('growth',) if args.growth_only else ('adults','growth','growth-observations')
+for flavor in (('growth-items',) if args.items else flavors):
     stages=['adult'] if flavor=='adults' else ['adult','youth']
     with zipfile.ZipFile(ROOT/'dist'/f'{stem}-{flavor}-{version}.zip') as z:
         assert z.testzip() is None
@@ -166,6 +176,37 @@ for flavor in ('growth',) if args.growth_only else ('adults','growth','growth-ob
                 assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
             voices(z,root,init)
         assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
+        items = {'bc_token','bc_tuna_rice','bc_reset_card','bc_book','bc_tpu','bc_return_key'}
+        assert all((f'"{item}"' in init)==(flavor=='growth-items') for item in items)
+        assert ('TraderAddItem(' in init)==(flavor=='growth-items')
+        if flavor=='growth-items':
+            assert (ROOT/'content/items.script').read_text() in init
+            assert 'EventAssignFunction("enter_hub", func()' in init and 'TraderExists("ud_keeper")' in init
+            assert 'TraderClear(' not in init and 'TraderCreate(' not in init
+            assert init.index('TraderRemoveItem("ud_keeper", _item)') < init.index('TraderAddItem("ud_keeper", _item, _count)')
+            stock=re.findall(r'bc_nina_stock\("([^"]+)", (\d+)\)',init)
+            assert len(stock)==len(items) and {key for key,qty in stock if int(qty)>0}==items
+            assert init.count('bc_treat("')==4 and init.count('"tennis_ball"')==1
+            assert init.count('ItemGrenadeSetThrowMax(')==1
+            assert 'ItemGrenadeSetThrowMax("bc_return_key", 190)' in init
+            assert 'ItemConsumableSetEnergy(_id, 0)' in init and 'ItemConsumableSetThirst(_id, 0)' in init
+            assert 'ItemSetScrap(_id, "material")' in init
+            for key, name, material in [('bc_reset_card','Limit Reset Card','[["paper",1]]'),
+                                        ('bc_book','Book','[["paper",1],["dutch_tape",1]]'),
+                                        ('bc_tpu','TPU','[["relay",1]]')]:
+                declaration=next(row for row in init.splitlines() if f'bc_treat("{key}",' in row)
+                assert f'"{name}"' in declaration and 'CraftingType_Extras, '+material in declaration
+            assert '"bc_book", "pet_biscuit", "Book", "Daily nutrition for Claude."' in init
+            assert '"bc_tpu", "cat_treat", "TPU"' in init
+            assert 'WeaponCopy(_id, _base)' in init and 'ItemSetScrap("bc_token", "food")' in init
+            icons = 'token rice reset book tpu return return_flight'.split()
+            assert {root+'items/'+n+'.png' for n in icons} == {n for n in z.namelist() if '/items/' in n and n.endswith('.png')}
+            for icon in icons:
+                size=9 if icon.endswith('_flight') else 16
+                rel=f'items/{icon}.png'
+                image=z.read(root+rel)
+                assert struct.unpack_from('>IIBB',image,16)==(size,size,8,6)
+                assert init.count(f'"{rel}"')==1
         if flavor.endswith('observations'):
             assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()
             assert 'SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,' in init

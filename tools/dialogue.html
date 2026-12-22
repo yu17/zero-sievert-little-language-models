@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Language Models · Dialogue review / 台词校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f3eb;color:#1b302b}main,header>div,.bar>div{max-width:1230px;margin:auto;padding:0 24px}
+header{background:#172e2a;color:#f9f5e9;padding:26px 0 22px;border-bottom:4px solid #dda555}
+small,code,.kicker,#count{font:600 12px/1.6 ui-monospace,monospace}
+.kicker{letter-spacing:.13em;color:#f1bd73}h1{font-size:clamp(24px,4vw,36px);line-height:1.18;letter-spacing:-.035em;margin:8px 0}
+header p{color:#d2e2d9;margin:7px 0 0;font-size:15px}p{margin:10px 0}
+.bar{background:#f5f3ebf8;position:sticky;top:0;z-index:1;border-bottom:1px solid #bdc6bb}
+.bar>div{display:flex;gap:10px;align-items:center;padding-block:12px;flex-wrap:wrap}
+input,select,button,.link{font:inherit;font-size:14px;color:inherit;background:#fffdf7;border:1px solid #adbbae;border-radius:5px;padding:9px 12px;min-height:40px;min-width:0}
+input{flex:1 1 200px}.link{background:#245245;color:white;border-color:#245245;text-decoration:none}button{cursor:pointer}
+#count{color:#37574b}main{padding-bottom:60px}.intro{font-size:14px;color:#415a50;margin-block:18px}
+h2{font-size:22px;display:flex;gap:12px;color:white;background:#213b34;align-items:center;margin:26px 0 0;padding:7px 18px}
+.portrait{width:102px;height:51px;flex:none;background-repeat:no-repeat;image-rendering:pixelated}
+h2 small{font-size:14px;font-weight:400}h2 span:last-child{margin-left:auto;font-size:13px;font-weight:500}
+table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fffef9}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #dae0d7;vertical-align:top;overflow-wrap:anywhere}
+th{font-size:12px;letter-spacing:.04em;background:#e2e8df;color:#3f544c}th:first-child{width:26%}td:first-child{font-size:13px;font-weight:600}
+td small{display:block;color:#63736c;font-size:11px;font-weight:400}
+td[lang]{font-size:17px}tr:hover td{background:#fbf4dc}tr.hud{background:#eaf2f4}.edit{font-size:14px;color:#885219;margin-top:6px}.edit b{font-size:11px;letter-spacing:.05em}
+tr.group td{border-top:2px solid #abbcaf}.sub{font-weight:700;font-size:11px;letter-spacing:.06em;color:#2c6354}
+@media(max-width:730px){main,header>div,.bar>div{padding-inline:14px}.bar{position:static}input{flex-basis:100%}select{flex:1}h2{gap:5px;font-size:18px;padding-inline:2px 12px}h2 small{display:none}
+table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px;border-bottom:1px solid #bdc6bb}td,tr.group td{padding:3px 0;border:none}td small{display:inline;margin-left:8px}td:first-child{color:#305a4c}}
+@media print{.bar{display:none}header,h2,th{background:white;color:#16221b}.kicker,header p{color:#333}td,th{padding:6px}tr{break-inside:avoid}h2{break-after:avoid}section+section{break-before:page}}
+</style>
+<header><div><div class="kicker">ZERO SIEVERT　 /　 LITTLE LANGUAGE MODELS</div>
+<h1>Dialogue review　<span lang="zh-Hans">台词校对</span></h1>
+<p>153 standard lines · 28 experimental solo captions · Simplified Chinese and English edits are drafts.</p>
+</div></header>
+<div class="bar"><div>
+<select id="actor" aria-label="Companion"><option value="">All companions</option></select>
+<select id="bank" aria-label="Source or speaker"><option value="">All lines</option><option>Standard</option><option>Solo HUD</option><option>Hunter</option><option>Status</option><option value="edits">English edits</option></select>
+<input id="query" type="search" aria-label="Search dialogue" placeholder="Search text, trigger or ID · 搜索台词">
+<button id="reset">Reset</button><span id="count" aria-live="polite"></span>
+<a class="link" href="dialogue.csv" download>Save CSV ↓</a>
+</div></div>
+<main><p class="intro">Each row has a stable reference for feedback. <b>Hunter</b> means the player is speaking. <b>Status</b> belongs to the game UI. <b>Solo HUD</b> rows are experimental and shaded blue. <code>[N]</code> is days left and <code>[NAME]</code> is the saved name. Try <code>yelp</code> for pet damage or <code>player_damaged</code> for hunter damage. The CSV includes every row.</p>
+<div id="list"></div></main>
+<script>
+const data=/* DATA */;
+const el=id=>document.getElementById(id)
+const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
+for(const name in data.portraits)el('actor').add(new Option(name,name))
+function render(){
+ const list=el('list'),query=el('query').value.toLowerCase().trim(),who=el('actor').value,bank=el('bank').value
+ list.replaceChildren()
+ const rows=data.rows.filter(r=>(!who||r[1]===who)&&(!bank||r[2]===bank||r[3]===bank||(bank==='edits'&&r[7]))&&r.join(' ').toLowerCase().includes(query))
+ el('count').textContent=rows.length+' / '+data.rows.length
+ if(!rows.length)list.append(node('p','No matching lines. Try another word or reset the filters.'))
+ for(const [name,[img,frames,color,alias]] of Object.entries(data.portraits)){
+   const group=rows.filter(r=>r[1]===name)
+   if(!group.length)continue
+   const section=node('section'),h=node('h2'),portrait=node('span','','portrait')
+   portrait.style.backgroundImage='url(data:image/png;base64,'+img+')'
+   portrait.style.backgroundSize=(frames*102)+'px 51px'
+   h.style.borderLeft='5px solid '+color
+   h.append(portrait,node('span',name),node('small',alias),node('span',group.length+' lines'))
+   const table=node('table'),head=table.createTHead().insertRow(),body=table.createTBody()
+   for(const label of ['Trigger / ID','English · current','简体中文 · 草案'])head.append(node('th',label))
+   let previous=''
+   for(const [id,actor,source,role,event,en,zh,edit] of group){
+     const tr=body.insertRow(),key=tr.insertCell(),line=tr.insertCell(),cn=tr.insertCell()
+     if(source==='Solo HUD')tr.classList.add('hud')
+     const sub=source==='Solo HUD'?source:role
+     if(previous!==sub){tr.classList.add('group');key.append(node('div',sub.toUpperCase(),'sub'))}
+     previous=sub
+     key.append(document.createTextNode(event),node('small',id))
+     line.textContent=en
+     if(edit){const d=node('div','','edit');d.append(node('b','TRY　'),document.createTextNode(edit));line.append(d)}
+     cn.lang='zh-Hans';cn.textContent=zh
+   }
+   section.append(h,table);list.append(section)
+ }
+}
+for(const id of ['actor','bank','query'])el(id).addEventListener('input',render)
+el('reset').onclick=()=>{for(const id of ['actor','bank','query'])el(id).value='';render()}
+render()
+</script>
+</html>

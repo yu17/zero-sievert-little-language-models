@@ -42,7 +42,9 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 
 ## Release status
 
-**Little Language Models v0.4.2 is in development.** Builds from this source show the new name in the Mods menu and keep the original save and co-op identifiers.
+**Little Language Models v0.4.2 is in development.** Both ages have shorter arm reaches while running, and Gemini holds her hand closer during her star idle. The separate item build has passed an initial solo playtest. Co-op testing with the new items is still pending.
+
+In the item build, buy a **Token Wafer** and a **Return Key** from Nina, or craft them at the workbench. All four treats are intentionally edible. DeepSeek gets a Tuna Rice Ball, ChatGPT gets a Limit Reset Card, Claude gets a Book and Gemini gets a TPU. Any companion can enjoy any of them. See the [item sheet](design/kit.png) for the six recipes.
 
 **v0.4.1 was released as Bunker Companions** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
 
@@ -68,9 +70,12 @@ python3 tools/verify.py --growth-only
 
 The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth-<version>.zip` alongside the original v0.4.1 download. It refreshes the offline preview. Local development builds may be ahead of the published release. The Ogg Vorbis files are included. To change the voices, run `python3 tools/voice_study.py` with Python 3.10+ and FFmpeg, then rebuild.
 
-### Workshop updates
+### Review and test
 
-Manual ZIPs omit ownership metadata. To update the existing Workshop listing, use `ruby build.rb --workshop-update "/path/to/Mods/Bunker Companions"`. This requires the verified original author metadata at `workshop/owner-meta.ini` and the author's matching local copy. It stages a separate private ZIP for item `3860904958`. After installing the staged folder, run `python3 tools/workshop.py --check "/path/to/Mods/Bunker Companions"` before using the game's uploader. Both commands leave the installation and Steam untouched.
+- [Item sheet](design/kit.html) · [Pixel art](art/pantry.rb) · [Recipes and Nina’s stock](content/items.script) — Run `ruby tools/kit.rb` to refresh the HTML from the inventory grids.
+- [Bilingual dialogue review](design/dialogue.html) · [CSV](design/dialogue.csv) — Current English, Simplified Chinese drafts and optional English edits. Open the HTML locally to filter by speaker or search for a trigger. After building, run `python3 tools/dialogue_review.py` to regenerate both files. The mod still uses the original English lines.
+- [Food, play and situational dialogue](design/interactions.md) — Run `ruby build.rb --items` and `python3 tools/verify.py --items` for the playtest ZIP. The standard build and the Workshop update command currently omit all six items. The experimental HUD remains separate. Match the exact ZIP on both machines for co-op testing because the two builds share a display name and version.
+- **Maintainer builds** — Manual ZIPs omit ownership metadata. To update the existing Workshop listing, use `ruby build.rb --workshop-update "/path/to/Mods/Bunker Companions"`. This requires the verified original author metadata at `workshop/owner-meta.ini` and the author's matching local copy. It stages a separate private ZIP for item `3860904958`. After installing the staged folder, run `python3 tools/workshop.py --check "/path/to/Mods/Bunker Companions"` before using the game's uploader. Both commands leave the installation and Steam untouched.
 
 ## Art, attribution and reuse
 

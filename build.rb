@@ -6,9 +6,11 @@ require 'tmpdir'
 require_relative 'art/pose'
 require_relative 'art/youth'
 require_relative 'art/motion'
+require_relative 'art/items'
 Dir.chdir(__dir__)
 update=ARGV.first=='--workshop-update' && ARGV.size==2 && !ARGV.last.start_with?('--')
-abort 'Usage: ruby build.rb [--adults] [--observations] | --workshop-update AUTHOR_MOD_FOLDER' unless update || (ARGV-%w[--adults --observations]).empty?
+items=ARGV==['--items']
+abort 'Usage: ruby build.rb [--adults] [--observations] | --items | --workshop-update AUTHOR_MOD_FOLDER' unless update || items || (ARGV-%w[--adults --observations]).empty?
 version=File.read('VERSION').strip
 abort 'Invalid VERSION' unless /\Av\d+\.\d+\.\d+\z/.match?(version)
 adults=ARGV.include?('--adults')
@@ -21,6 +23,7 @@ abort 'Unexpected mod folder or ID' unless dir=='Bunker Companions' && identity[
 abort 'Invalid title' unless /\A[A-Za-z0-9 ]+\z/.match?(title)
 flavor=adults ? 'adults' : 'growth'
 flavor+='-observations' if obs
+flavor+='-items' if items
 chars=JSON.parse(File.read('content/characters.json'))
 voices=JSON.parse(File.read('content/voices.json'))
 words=JSON.parse(File.read('content/words.json'))
@@ -145,6 +148,11 @@ Dir.mktmpdir do |tmp|
   thumbnail(File.join(dest,'icon.png'),preview.first)
   FileUtils.cp('content/CREDITS.md',dest)
   script=scripts.flatten.join("\n")
+  if items
+    item_script=File.read('content/items.script')
+    Items.write(dest,item_script)
+    script+="\n"+item_script
+  end
   if obs
     FileUtils.mkdir_p(File.join(dest,'hud'))
     FileUtils.cp('design/bowl-adult.png',File.join(dest,'hud/bowl.png'))
@@ -162,9 +170,10 @@ Dir.mktmpdir do |tmp|
   CS
   # Only the standard Growth build is advertised for co-op. The experimental
   # HUD is solo-only. Keep the same display name and save identifiers.
-  standard=!adults && !obs
+  standard=!adults && !obs && !items
   details=adults ? 'Adult adoption.' : 'Raise four voiced pets from youth to adulthood.'
   mode=obs ? 'Experimental solo HUD.' : (standard ? 'Solo and co-op.' : 'Solo test.')
+  mode='Solo food and fetch test.' if items
   description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. #{details} #{mode} Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]
