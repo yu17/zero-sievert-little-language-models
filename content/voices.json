@@ -1,0 +1,13 @@
+{
+  "dog": {
+    "bark": ["hello", "reply", "question", "quick", "double"],
+    "pant": ["sigh", "hum", "puff"]
+  },
+  "cat": {
+    "meow": ["hello", "reply", "question", "quick", "double"],
+    "mew": ["sigh", "hum", "puff"],
+    "hiss": ["hiss", "snap"],
+    "screech": ["ouch", "yelping"],
+    "purr": ["trill", "rumble"]
+  }
+}

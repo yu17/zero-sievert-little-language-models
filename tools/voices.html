@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companion voices · Bunker Companions</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef0e6;color:#1b2a24;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#192924;color:white;padding:32px 0}
+section,main{width:min(1120px,90%);margin:auto}
+small{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:1.7px;color:#ffcb62}
+h1{margin:4px 0;font-size:clamp(32px,5vw,56px);line-height:1.08;letter-spacing:-.04em}
+p{margin:.6em 0} main{padding:24px 0 44px}
+#toolbar,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+button{font-family:inherit;font-weight:600;font-size:15px;padding:12px 14px;border:1px solid #9ba79d;background:#fffef7;border-radius:6px;cursor:pointer;color:inherit}
+button:hover,button:focus-visible{outline:2px solid #875725}
+button.on,#all{background:#1b3932;color:white} #all.on,article button.on{background:#ffd377;color:#1b2a24}
+#cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+article{padding:0 16px 18px;border-top:6px solid var(--tone);background:#fffef7;display:flex;flex-direction:column;gap:9px}
+figure{margin:0 -16px 8px;background:#646c5b;height:140px;display:grid;place-items:center}
+canvas{image-rendering:pixelated;display:block;width:204px;height:102px}
+h2{margin:0;font-size:26px;letter-spacing:-.025em}
+article p{margin:0 0 8px;min-height:3em;color:#475a4c}
+article button{text-align:left}article button::before{content:'▶';margin-right:14px;font-size:12px}
+footer{margin-top:20px;color:#415548;font-size:14px}
+#status{font-size:14px;min-height:24px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:5px}
+.row button{flex:1 1 38px;text-align:center;padding:8px 6px}
+.row button::before{font-size:9px;margin-right:5px}
+h3{margin:0;font:700 12px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.7px;color:#405749}
+#toolbar{margin-bottom:10px}
+#status{font-variant-numeric:tabular-nums}
+#status,footer{color:#415548}
+aside{margin-top:20px;padding:15px 18px;background:#fffef7;border-left:4px solid #e7ac3c}
+</style>
+<header><section><small>BUNKER COMPANIONS &nbsp; / &nbsp; GROWTH &nbsp; / &nbsp; 0.4</small>
+<h1>Companion voices</h1><p>Four companions · 38 original sounds · Adult and youth test</p></section></header>
+<main>
+<div id="toolbar">
+<button id="all">Play all 38</button>
+<button data-scene="hello">Adult calls</button>
+<button data-scene="young">Youth calls</button>
+<button data-scene="warn">Warnings</button>
+<button data-scene="hurt">Hurt</button>
+<button id="stop">Stop</button>
+</div>
+<div role="status" id="status">Select a scene above to compare the four voices, or choose a numbered variation below.</div>
+<div id="cast"></div>
+<aside><strong>What changes in a raid?</strong> DeepSeek, ChatGPT and Claude share a single group of calls across greetings, warnings, attacks and injuries. The game lowers or raises the pitch for each situation. Gemini has separate hisses and hurt cries. All four retain their existing Howl.</aside>
+<footer>These previews use representative playback speeds. The game randomizes the exact clip and pitch. All four breed multipliers are 1.0×. Audio is embedded for offline playback.</footer>
+</main>
+<script>
+const actors=/* ROSTER */;
+const labels={bark:'Call',pant:'Breath',meow:'Chirp',mew:'Soft reply',hiss:'Warning / attack',screech:'Hurt',purr:'Purr'};
+const out=document.getElementById('status'),player=new Audio(),tracks=[];
+let session=0,timer;
+function reset(){
+ session++;clearTimeout(timer);player.pause();player.onended=null;
+ document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));
+ out.textContent='Ready';
+}
+function play(queue,trigger){
+ reset();
+ const serial=session;
+ if(trigger)trigger.classList.add('on');
+ function next(){
+  if(serial!==session)return;
+  if(!queue.length){reset();return}
+  const {button,actor,clip,number,rate=clip.rate}=queue.shift();
+  button.classList.add('on');
+  out.textContent=actor.name+'  /  '+labels[clip.slot]+' '+number+'  ·  '+rate.toFixed(2)+'× playback';
+  player.src='data:audio/mpeg;base64,'+clip.src;
+  player.preservesPitch=false;
+  player.webkitPreservesPitch=false;
+  player.playbackRate=rate;
+  player.onended=()=>{
+   if(serial!==session)return;
+   button.classList.remove('on');
+   timer=setTimeout(next,queue[0]?.actor!==actor?415:185);
+  };
+  player.play().catch(()=>{if(serial===session){reset();out.textContent='Playback unavailable. Open listening-reel.mp3 instead.'}});
+ }
+ next();
+}
+for(const actor of actors){
+ const el=document.createElement('article');
+ el.style.setProperty('--tone',actor.color);
+ el.innerHTML='<figure><canvas width="34" height="17"></canvas></figure><h2></h2><p></p>';
+ el.querySelector('h2').textContent=actor.name;
+ el.querySelector('p').textContent=actor.description;
+ const img=new Image();
+ img.onload=()=>el.querySelector('canvas').getContext('2d').drawImage(img,0,0,34,17,0,0,34,17);
+ img.src='data:image/png;base64,'+actor.art;
+ let group='',row,number;
+ for(const clip of actor.clips){
+  if(clip.slot!==group){
+   group=clip.slot;number=0;
+   const title=document.createElement('h3');
+   title.textContent=labels[group];
+   row=document.createElement('div');row.className='row';
+   el.append(title,row);
+  }
+  const button=document.createElement('button');
+  button.textContent=++number;
+  button.setAttribute('aria-label',actor.name+' '+labels[group]+' '+number);
+  const track={button,actor,clip,number};
+  button.onclick=()=>play([track]);tracks.push(track);row.append(button);
+ }
+ document.getElementById('cast').append(el);
+}
+function scene(key){
+ return actors.map(actor=>{
+  const cat=actor.clips[0].slot==='meow';
+  const [slot,rate]=cat?
+    {hello:['meow',1],young:['meow',1.22],warn:['hiss',1],hurt:['screech',1]}[key]:
+    {hello:['bark',1.25],young:['bark',1.50],warn:['bark',.75],hurt:['bark',1.425]}[key];
+  const item=tracks.find(t=>t.actor===actor&&t.clip.slot===slot&&t.number===1);
+  return {...item,rate};
+ });
+}
+document.getElementById('all').onclick=e=>play([...tracks],e.currentTarget);
+for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>play(scene(b.dataset.scene),b);
+document.getElementById('stop').onclick=reset;
+</script>
+</html>

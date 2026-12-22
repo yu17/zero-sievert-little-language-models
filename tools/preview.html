@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bunker companions · Sprite review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182620;--paper:#f6f5ec;--line:#c6cdc1;--stage:#777e69;--shade:#505946;--floor:#8d927d;--gold:#f0bb51}
+body{margin:0;background:#e9ebe1;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.container{max-width:1500px;margin:auto;padding:0 clamp(14px,3.5vw,64px)}
+header{background:var(--ink);color:white;padding:26px 0}
+header .container,.controls,.between,.stage,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,label,.label,.num{font:700 12px/1.4 ui-monospace,"Menlo",monospace;text-transform:uppercase;letter-spacing:1px}
+small{color:var(--gold)}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;margin:4px 0 0;line-height:1.1}
+h2{margin:0;font-size:1.5rem;letter-spacing:-.02em}
+p{margin:6px 0}
+.controls{justify-content:start;gap:12px 16px;margin:22px 0;align-items:end}
+select,button{border:1px solid #bec5b9;border-radius:5px;padding:9px 12px;color:var(--ink);background:#fffef9;font-weight:600;font-family:inherit;font-size:15px;min-height:42px;cursor:pointer}
+select{display:block;margin-top:5px}
+button:hover,select:hover{background:#fcf1d4}
+button:focus-visible,select:focus-visible{outline:3px solid #b46112}
+#pause{background:var(--ink);color:white;min-width:86px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+article{background:var(--paper);border-top:5px solid var(--hue);box-shadow:0 1px 2px #36452c14}
+.title,.about{padding:15px 18px}
+.title{background:#23312e;color:white}
+.title .num{color:var(--hue)}
+.title h2{margin-top:4px}
+.alias{font-size:14px;color:#f0f2eb}
+.stage{position:relative;flex-direction:column;justify-content:center;gap:2px;padding:14px 0 0;background:linear-gradient(var(--stage) 0%,var(--stage) 79%,var(--floor) 79%,var(--floor) 80%,var(--shade) 80%);color:white;overflow:hidden}
+.stage canvas{display:block;image-rendering:pixelated}
+.stage .tag{position:absolute;top:8px;left:11px;font:11px Menlo,monospace;letter-spacing:1px;color:white;text-shadow:0 1px 2px #000}
+.stage .frame{font:11px/24px Menlo,monospace;color:white;background:#18262075;width:100%;text-align:center}
+.stage+.stage{border-top:2px solid var(--ink)}
+.about{font-size:15px}
+.line{margin-block:2px 10px;align-items:start;font-weight:650;font-size:18px;min-height:2.7em}
+.about .label{color:#516359;display:block;margin-bottom:7px}
+.note{padding-top:11px;border-top:1px solid var(--line);color:#3d5147}
+.legend{margin:16px 0;padding:12px 15px;background:#f6ebca;border-left:4px solid #cc852c;font-size:15px}
+footer{padding:0 0 25px;font-size:13px;color:#4d6254}
+@media(max-width:1120px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.controls{gap:10px}.about .line{min-height:0}}
+</style>
+<header><div class="container">
+<div><small>ZERO SIEVERT &nbsp; / &nbsp; PET REGISTER &nbsp; · &nbsp; 04</small><h1>Bunker companions</h1></div>
+<div class="label">4 species &nbsp; / &nbsp; 2 ages &nbsp; / &nbsp; 34 × 17 px</div>
+</div></header>
+<main class="container">
+<div class="controls">
+<label>Animation<select id="pose"><option value="idle2">Signature idle</option><option value="idle">Standing</option><option value="run">Run</option><option value="sleep">Sleep</option><option value="sniff">Sniff</option><option value="howl">Howl</option><option value="bark">Alert</option><option value="sit">Sit</option><option value="paw">Paw</option><option value="rollover">Roll over</option><option value="playdead">Play dead</option><option value="headshake">Head shake</option><option value="headtilt">Head tilt</option><option value="bowl">Bowl drop study</option></select></label>
+<label id="rollMode" hidden>Roll playback<select id="roll"><option value="game">In-game sequence</option><option value="cells">Raw strip</option></select></label>
+<label>Life stage<select id="age"><option value="both">Both ages</option><option value="adult">Adult</option><option value="youth">Youth</option></select></label>
+<label>Zoom<select id="zoom"><option value="auto">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="4">4×</option><option value="6">6×</option></select></label>
+<label>Ground<select id="terrain"><option value="0">Forest</option><option value="1">Bunker</option><option value="2">Snow</option></select></label>
+<label>Line sample<select id="event"><optgroup label="Built-in pet words" id="native"></optgroup><optgroup label="Optional HUD" id="extra"></optgroup></select></label>
+<button id="another">Next line</button><button id="pause">Pause</button><button id="step">Step frame</button>
+</div>
+<section class="grid" id="grid"></section>
+<p class="legend" id="legend"></p>
+<footer>Offline review of the exported PNGs. You can pair any pose with any line. Next line cycles through alternatives in order. The game chooses randomly within each triggered group. The backgrounds test contrast. Fan designs by ZipZipPipe, with 溟月 by 上善无形.</footer>
+</main>
+<script>
+'use strict';
+const data=/* DATA */;
+const el=id=>document.getElementById(id);
+const nativeNames={woof:'Ordinary call',woof_big:'Low call',yip:'High call',growl:'Warning',attack:'Attack',yelp:'Pet hurt',howl:'Howl',whine:'Whine',huff:'Huff',hiss:'Hiss',purr:'Purr',dig:'Dig',crunch:'Eating',bleh:'Dislikes food',dizzy:'Dizzy',hunt:'Hunting',hunt_got:'Caught prey',hunt_miss:'Missed prey',heavy:'Pack full',praise:'Player praise',young_days:'Growth timer',young_home:'Stay at home',young_grown:'Grown up'};
+const extraNames={player_damaged:'Player hit',player_healed:'Healing',weather_changed:'Weather',emission:'Emission',night:'Nightfall',extraction_started:'Extraction',extraction_cancelled:'Left extraction'};
+for(const [group,labels] of [['native',nativeNames],['extra',extraNames]])for(const [id,name] of Object.entries(labels))el(group).append(new Option(name,id));
+const names=Object.keys(data.chars);
+// The game mirrors the second pass through cells 1–6 and lands on cell 7.
+const rollSteps=[0,1,2,3,4,5,6,-1,-2,-3,-4,-5,-6,1,2,3,4,5,6,7];
+const gameRoll=()=>el('pose').value==='rollover' && el('roll').value==='game';
+const tips={
+ bark:'DeepSeek braces, ChatGPT spreads a wing, Claude points and Gemini springs forward. Greetings and attacks also use this strip.',
+ howl:'Greeting and song pose. Each companion performs a different call. For the damage reaction, choose Bowl drop study.',
+ bowl:'DeepSeek’s HP loss can trigger the adult portrait in the experimental HUD. The youth drop is a study. Other companions stand still.',
+ headshake:'A refused trick. Watch the face turn through center to the left and back while the feet stay planted.',
+ headtilt:'A puzzled reaction. The head slides up to two pixels right. In play the final offset is held.',
+ rollover:'Roll playback can show either the 20-step trick with a mirrored middle pass or the eight exported cells.',
+ idle2:'The signature idle can play for about 1.5 seconds. DeepSeek flips her basin into her hands and puts it back on.'
+};
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, tracks=[], variant=0, last=performance.now();
+function samples(){
+ const event=el('event').value, extra=event in extraNames;
+ names.forEach((key,i)=>{
+  const word=extra ? data.context[event][i] : data.words[key][event];
+  const values=Array.isArray(word)?word:[word];
+  const sample=values[variant%values.length];
+  el(key+'-label').textContent=(extra?'HUD · ':event==='praise'?'Hunter · ':'')+(nativeNames[event]||extraNames[event]);
+  el(key+'-line').textContent=sample?'“'+sample.replace('[N]','3').replace('[NAME]',data.chars[key].name)+'”':'Cat preset only';
+ });
+ el('another').disabled=extra || !names.some(key=>Array.isArray(data.words[key][event]) && data.words[key][event].length>1);
+ const note=extra?'Experimental solo HUD. Finding the active pet still needs an in-game test.':
+   ['woof','woof_big','yip'].includes(event)?'Each breed is set to 1.0× voice. Expect Ordinary call for all four adults. Dog-like youths often use High call.':'';
+ el('legend').textContent=[tips[el('pose').value],note].filter(Boolean).join(' ') || 'Growth includes both ages. Youths stay in the bunker. The adults package skips the growth period.';
+}
+function resize(){
+ for(const t of tracks){
+   const max=Math.max(1,Math.floor(t.canvas.parentElement.clientWidth/34));
+   const z=Math.min(max,Number(el('zoom').value)||9);
+   t.canvas.style.width=(34*z)+'px'; t.canvas.style.height=(17*z)+'px';t.zoom=z;
+ }
+ draw();
+}
+function draw(){
+ for(const t of tracks){
+  if(!t.img.naturalWidth)continue;
+  const count=gameRoll()?rollSteps.length:t.spec.frames;
+  const step=Math.floor(t.pos)%count;
+  const cell=gameRoll()?rollSteps[step]:step;
+  const frame=Math.abs(cell);
+  t.canvas.style.transform=cell<0?'scaleX(-1)':'';
+  const ctx=t.canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,34,17);ctx.drawImage(t.img,frame*34,0,34,17,0,0,34,17);
+  t.caption.textContent=(step+1)+' / '+count+(cell<0?' · mirrored':'')+'   ·   '+t.spec.fps+' fps   ·   '+t.zoom+'×';
+ }
+}
+function load(){
+ el('rollMode').hidden=el('pose').value!=='rollover';
+ el('grid').replaceChildren();tracks=[];
+ for(const [i,key] of names.entries()){
+  const c=data.chars[key],article=document.createElement('article');
+  article.style.setProperty('--hue',c.color);
+  article.innerHTML='<div class="title"><span class="num">0'+(i+1)+' &nbsp; '+c.role+'</span><div class="between"><h2>'+c.name+'</h2><span class="alias">'+c.alias+'</span></div></div>';
+  for(const age of ['adult','youth']){
+   if(!['both',age].includes(el('age').value))continue;
+   const atlas=data.atlas[key][age],spec=atlas[el('pose').value]||atlas.idle;
+   const stage=document.createElement('div');stage.className='stage';
+   stage.innerHTML='<span class="tag">'+age.toUpperCase()+'</span><canvas width="34" height="17" aria-label="'+c.name+' '+age+'"></canvas><span class="frame"></span>';
+   article.append(stage);
+   const img=new Image();
+   tracks.push({canvas:stage.querySelector('canvas'),caption:stage.lastChild,img,spec,pos:0});
+   img.onload=draw;img.src='data:image/png;base64,'+spec.src;
+  }
+  const about=document.createElement('div');about.className='about';
+  about.innerHTML='<span class="label" id="'+key+'-label"></span><div class="line" id="'+key+'-line"></div><div class="note">'+c.note+'</div>';
+  article.append(about);el('grid').append(article);
+ }
+ resize();samples();
+}
+function setPlay(v){playing=v;el('pause').textContent=v?'Pause':'Play'}
+el('pause').onclick=()=>setPlay(!playing);
+el('step').onclick=()=>{setPlay(false);for(const t of tracks)t.pos=Math.floor(t.pos)+1;draw()};
+el('pose').onchange=()=>{
+ const sample={howl:'howl',bowl:'yelp',bark:'growl',headshake:'huff'}[el('pose').value];
+ if(sample)el('event').value=sample;
+ variant=0;load();
+};
+el('roll').onchange=load;
+el('age').onchange=load;el('zoom').onchange=resize;
+el('event').onchange=()=>{variant=0;samples()};
+el('another').onclick=()=>{variant++;samples()};
+el('terrain').onchange=()=>{const colors=[['#777e69','#505946','#8d927d'],['#504e48','#322f30','#69645b'],['#b0c4c7','#82999f','#dcecec']][el('terrain').value];['stage','shade','floor'].forEach((v,i)=>document.documentElement.style.setProperty('--'+v,colors[i]))};
+function loop(now){const dt=Math.min(100,now-last);last=now;if(playing){let changed=false;for(const t of tracks){const old=Math.floor(t.pos);t.pos+=t.spec.fps*dt/1000;if(old!==Math.floor(t.pos))changed=true}if(changed)draw()}requestAnimationFrame(loop)}
+window.addEventListener('resize',resize);
+setPlay(playing);load();requestAnimationFrame(loop);
+</script>
+</html>

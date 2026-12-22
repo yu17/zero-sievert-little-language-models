@@ -1,0 +1,22 @@
+{
+  "deepseek": {
+    "name": "DeepSeek", "role": "Cook's helper", "alias": "鲸鱼娘", "like": "dog",
+    "speed": 0.85, "voice": 1.0, "prey": 0.25, "color": "#84b7ee",
+    "note": "An upside-down steel basin doubles as a helmet. Lunch takes priority over field tests."
+  },
+  "gpt": {
+    "name": "ChatGPT", "role": "Generator keeper", "alias": "防御龙", "like": "dog",
+    "speed": 1.0, "voice": 1.0, "prey": 0.55, "color": "#c1aee8",
+    "note": "One wing shelters the battery. Every claim comes with a carefully worded exception."
+  },
+  "claude": {
+    "name": "Claude", "role": "Quartermaster", "alias": "大小姐", "like": "dog",
+    "speed": 0.95, "voice": 1.0, "prey": 0.35, "color": "#f6a16c",
+    "note": "She audits every pocket. The whale’s second lunch stays off the books."
+  },
+  "gemini": {
+    "name": "Gemini", "role": "Radio scout", "alias": "极其猫", "like": "cat",
+    "speed": 1.2, "voice": 1.0, "prey": 0.70, "color": "#94e3d3",
+    "note": "Always first to spot a spark, always halfway to it before she finishes telling you."
+  }
+}

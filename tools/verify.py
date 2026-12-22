@@ -1,0 +1,187 @@
+"""Read-only smoke test of every package, PNG header, frame and preview source."""
+import argparse
+import base64
+import configparser
+import json
+import re
+import struct
+from pathlib import Path
+import zipfile
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--growth-only', action='store_true', help='Verify the public Growth package on its own.')
+args = parser.parse_args()
+page = (ROOT / 'Preview.html').read_text()
+review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
+anims = 'idle run idle2 sleep sniff howl bark sit paw rollover playdead headshake headtilt'.split()
+def png(raw, count):
+    assert raw[:8] == b'\x89PNG\r\n\x1a\n'
+    w, h, bits, mode = struct.unpack_from('>IIBB',raw,16)
+    assert (w,h,bits,mode)==(34*count,17,8,6)
+    data = bytearray()
+    idx=8
+    while idx<len(raw):
+        length, kind = struct.unpack_from('>I4s',raw,idx)
+        idx+=8
+        body=raw[idx:idx+length]
+        assert zlib.crc32(kind+body)==struct.unpack_from('>I',raw,idx+length)[0]
+        if kind==b'IDAT':
+            data+=body
+        idx+=length+4
+    rows=zlib.decompress(data)
+    span=w*4+1
+    assert len(rows)==h*span and not any(rows[::span])
+    alpha=[rows[i*span+4:(i+1)*span:4] for i in range(h)]
+    heights=[]
+    cells=[]
+    for frame in range(count):
+        block=[r[frame*34:(frame+1)*34] for r in alpha]
+        assert set(b''.join(block))=={0,255}
+        assert not any(r[0] or r[-1] for r in block)
+        heights.append(17-next(y for y,row in enumerate(block) if any(row)))
+        cells.append(tuple(rows[offset:offset+34*4] for offset in
+                           (y*span+1+frame*34*4 for y in range(h))))
+    return heights, any(alpha[-1]), cells
+
+def motion(frames, actor, stage):
+    """Check exported pixels, independent of the pose generator."""
+    def pixels(image):
+        return {(x,y,row[4*x:4*x+4]) for y,row in enumerate(image)
+                for x in range(34) if row[4*x+3]}
+
+    rest=frames['idle'][0]
+    roll=frames['rollover']
+    assert len(roll)==8 and roll[-1]==rest and len(set(roll[1:7]))==6
+    for i,cell in enumerate(roll[1:7],1):
+        # The tucked silhouette stays compact. A second upright sprite
+        # leaves a stationary tail, feet or face through the rotating poses.
+        xs=[x for row in cell for x in range(34) if row[4*x+3]]
+        assert max(xs)-min(xs)<20, (actor,stage,'wide roll',i)
+        if i>1:
+            turned=pixels(cell)
+            assert len(turned & pixels(roll[1]))<len(turned)//2, (actor,stage,'ghost',i)
+    # Face movement must leave the boots and hem anchored.
+    def eyes(cell):
+        return sorted(x for row in cell for x in range(34)
+                      if row[4*x:4*x+4]==bytes.fromhex('211830ff'))
+    tilt=frames['headtilt']
+    shake=frames['headshake']
+    assert all(cell[13:]==rest[13:] for cell in tilt+shake), (actor,stage,'feet')
+    assert len(eyes(rest))==2
+    for offset in (1,2):
+        assert eyes(tilt[offset])==[x+offset for x in eyes(rest)]
+    assert sum(eyes(shake[0]))>sum(eyes(shake[1]))>sum(eyes(shake[2]))
+    assert eyes(shake[2])==sorted(36-x for x in eyes(rest)) and shake[-1]==rest
+    for action,n in [('bark',9),('howl',12)]:
+        cells=frames[action]
+        assert len(cells)==n and cells[0]==cells[-1]==rest
+        assert len({cell[13:] for cell in cells})>=3, (actor,stage,action,'static body')
+    assert frames['bark'][2][13:]!=rest[13:]
+
+def voices(z, root, init):
+    banks=json.loads((ROOT/'content/voices.json').read_text())
+    expected={'deepseek':(.85,.25),'gpt':(1.,.55),'claude':(.95,.35),'gemini':(1.2,.7)}
+    assets=set()
+    assert set(review['chars'])==set(expected)
+    for actor,(speed,prey) in expected.items():
+        data=review['chars'][actor]
+        assert (data['speed'],data['prey'],data['voice'])==(speed,prey,1.)
+        key='bc_'+actor
+        breed=init.split(f'PetBreedAdd("{key}_01", ',1)[1].split('sprites:',1)[0]
+        for field,value in [('voice',1.),('prey',prey),('speed',speed)]:
+            assert f'{field}: {value},' in breed, (actor,field)
+        prefix=init.split(f'PetSpeciesExists("{key}")',1)[1].split(f'PetSpeciesAdd("{key}", _{key}_spec)',1)[0]
+        slots=prefix.split('sounds: { ',1)[1].split(' }',1)[0]
+        assert f'StructRemove(_{key}_spec, "sounds")' in prefix
+        assert 'howl:' not in slots and 'yowl:' not in slots
+        groups=banks[data['like']]
+        assert set(groups)==({'meow','mew','hiss','screech','purr'} if actor=='gemini' else {'bark','pant'})
+        for group,keys in groups.items():
+            ids=[f'fishy_{key}_{clip}' for clip in keys]
+            assert group+': '+json.dumps(ids) in slots
+            for sound,clip in zip(ids,keys):
+                filename=f'{actor}-{clip}.ogg'
+                rel='sounds/'+filename
+                assert prefix.count(f'SoundLoad("{sound}", "{rel}")')==1
+                blob=z.read(root+rel)
+                assert blob==(ROOT/'design/voices'/filename).read_bytes()
+                assert blob.startswith(b'OggS') and b'\x01vorbis' in blob[:64]
+                assert blob[39]==1 and struct.unpack_from('<I',blob,40)[0]==44100
+                assets.add(rel)
+    assert len(assets)==init.count('SoundLoad(')==38
+    assert assets=={p[len(root):] for p in z.namelist() if p.endswith('.ogg')}
+
+for key,filename in [('words','words'),('context','context'),('chars','characters')]:
+    assert review[key]==json.loads((ROOT/'content'/f'{filename}.json').read_text())
+for actor,atlas in review['atlas'].items():
+    heights=[]
+    for stage in ['adult','youth']:
+        frames={}
+        for anim,row in atlas[stage].items():
+            img=base64.b64decode(row['src'])
+            height, grounded, frames[anim]=png(img,row['frames'])
+            assert grounded,(actor,stage,anim)
+            if anim=='idle':
+                heights.append(height[0])
+            if anim=='bowl':
+                assert img==(ROOT/f'design/bowl-{stage}.png').read_bytes()
+        motion(frames,actor,stage)
+    assert heights[0]>heights[1]
+    print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
+for flavor in (('growth',) if args.growth_only else ('adults','growth','growth-observations')):
+    stages=['adult'] if flavor=='adults' else ['adult','youth']
+    with zipfile.ZipFile(ROOT/'dist'/f'Bunker-Companions-{flavor}.zip') as z:
+        assert z.testzip() is None
+        root='Bunker Companions/'
+        init=z.read(root+'init.script').decode()
+        meta=z.read(root+'meta.ini').decode()
+        assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
+        assert '[net]' not in meta and 'ModPost' not in init
+        # The unused adult-only v0.3 archive is kept for historical reference.
+        if flavor=='adults' and 'version=v0.3.0' in meta:
+            assert 'SoundLoad(' not in init
+        else:
+            config=configparser.ConfigParser(interpolation=None)
+            config.read_string(meta)
+            mod=config['mod']
+            assert mod['version']=='v0.4.1' and mod['id']=='fishy.bunkercompanions'
+            assert mod['name']=='Bunker Companions' and mod['author']=='fishy'
+            assert mod['coop']=='required' and 'workshop_id' not in mod
+            assert mod['tags'].split(',')==(['pets','coop','Misc'] if flavor=='growth' else ['pets'])
+            assert all(c['name'] in mod['description'] for c in review['chars'].values())
+            assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
+            assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
+            if flavor=='growth':
+                expected={'init.script','meta.ini','icon.png','CREDITS.md'}
+                expected.update(re.findall(r'file: "([^"]+\.png)"',init))
+                expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
+                assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
+            voices(z,root,init)
+        assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
+        if flavor.endswith('observations'):
+            assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()
+            assert 'SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,' in init
+            assert review['atlas']['deepseek']['adult']['bowl']['frames']==11
+            assert (ROOT/'content/observations.script').read_text() in init
+        assert init.count('PetSpeciesAdd(')==4 and init.count('PetBreedAdd(')==4
+        assert init.rindex('PetSpeciesAdd(')<init.index('PetBreedAdd(')
+        assert init.count('puppy_sprites:')==(4 if 'youth' in stages else 0)
+        assert init.count('(')==init.count(')') and init.count('{')==init.count('}')
+        files=re.findall(r'file: "(.+?)",\s*frames: (\d+),\s*fps: (\d+)',init)
+        count=0
+        assert len(files)==4*len(stages)*len(anims)==sum('/sprites/' in f and f.endswith('.png') for f in z.namelist())
+        for file,n,fps in files:
+            _,actor,age,anim=file[:-4].split('/')
+            assert age in stages and anim in anims
+            spec=review['atlas'][actor][age][anim]
+            assert (int(n),int(fps))==(spec['frames'],spec['fps'])
+            assert z.read(root+file)==base64.b64decode(spec['src'])
+            count+=int(n)
+        assert len(set(x[0] for x in files))==len(files)
+        for row in review['words'].values():
+            for words in row.values():
+                for s in words if isinstance(words,list) else [words]:
+                    assert json.dumps(s) in init
+        print(f'{flavor}  {len(files)} strips / {count} frames  OK')

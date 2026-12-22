@@ -1,0 +1,128 @@
+-- Experimental solo HUD. This is only included with --observations.
+-- obj_pet_wolf, species_id and hp are internal names. No changes to the pet.
+SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,false,17,8)
+bc_bowl = SpriteGet("bc_bowl_portrait")
+bc_watched = -1
+bc_hp = -1
+bc_frame = -1
+bc_text = ""
+bc_ttl = 0
+bc_wait = 0
+bc_urgent = 0
+bc_rank = 0
+bc_emission = false
+bc_night = false
+bc_last = ""
+bc_owner = -1
+bc_reset = func() {
+    bc_watched = -1
+    bc_hp = -1
+    bc_frame = -1
+    bc_text = ""
+    bc_ttl = 0
+    bc_wait = 0
+    bc_urgent = 0
+    bc_rank = 0
+    bc_emission = false
+    bc_night = false
+    bc_last = ""
+    bc_owner = -1
+}
+bc_say = func(_key, _rank) {
+    if ( CoopIsActive() or !GameIsInRaid() ) { return false }
+    if ( _rank == 0 and bc_wait > 0 ) { return false }
+    if ( _rank == 1 and bc_urgent > 0 ) { return false }
+    if ( bc_ttl > 0 and _rank <= bc_rank ) { return false }
+    if ( _key == bc_last and bc_wait > 0 ) { return false }
+    let _pet = GetInstanceOfObject("obj_pet_wolf")
+    if ( !InstanceExists(_pet) ) { return false }
+    let _id = _pet.species_id
+    if ( !IsString(_id) ) { return false }
+    if ( !StructExists(bc_index, _id) ) { return false }
+    let _slot = StructGet(bc_index, _id)
+    let _lines = StructGet(bc_lines, _key)
+    bc_text = bc_names[_slot] + "  /  " + _lines[_slot]
+    bc_owner = _pet
+    bc_last = _key
+    bc_rank = _rank
+    bc_ttl = 10
+    bc_wait = 32
+    if ( _rank > 0 ) { bc_urgent = 20 }
+}
+EventAssignFunction("enter_hub",bc_reset)
+EventAssignFunction("enter_raid",bc_reset)
+EventAssignFunction("player_death",bc_reset)
+EventAssignFunction("player_damaged",func(_player,_amount,_hp) {
+    if ( _hp > 0 ) { bc_say("player_damaged",1) }
+})
+EventAssignFunction("player_healed",func(_player,_amount,_hp) {
+    if ( _amount >= 5 ) { bc_say("player_healed",0) }
+})
+EventAssignFunction("weather_changed",func(_old,_new) {
+    bc_say("weather_changed",0)
+})
+EventAssignFunction("extraction_started",func(_player,_point,_area) {
+    bc_say("extraction_started",0)
+})
+EventAssignFunction("extraction_cancelled",func(_player,_point,_area) {
+    bc_say("extraction_cancelled",0)
+})
+-- The game only permits adults into a raid. Never compare different pets.
+TimerCreate(0.1,func(_timer) {
+    if ( CoopIsActive() or !GameIsInRaid() ) {
+        bc_watched = -1
+        bc_frame = -1
+        return false
+    }
+    let _pet = GetInstanceOfObject("obj_pet_wolf")
+    if ( !InstanceExists(_pet) ) {
+        bc_watched = -1
+        bc_frame = -1
+        return false
+    }
+    if ( _pet.species_id != "bc_deepseek" ) {
+        bc_watched = -1
+        bc_frame = -1
+        return false
+    }
+    let _hp = _pet.hp
+    if ( !IsNumber(_hp) ) {
+        bc_watched = -1
+        bc_frame = -1
+        return false
+    }
+    if ( bc_watched != _pet ) {
+        bc_frame = -1
+    } else {
+        if ( bc_frame >= 0 ) {
+            bc_frame += 1
+            if ( bc_frame >= 11 ) { bc_frame = -1 }
+        } else {
+            if ( _hp < bc_hp ) { bc_frame = 0 }
+        }
+    }
+    bc_hp = _hp
+    bc_watched = _pet
+},true)
+TimerCreate(0.25,func(_timer) {
+    if ( bc_wait > 0 ) { bc_wait -= 1 }
+    if ( bc_urgent > 0 ) { bc_urgent -= 1 }
+    if ( bc_ttl > 0 ) { bc_ttl -= 1 }
+    if ( CoopIsActive() or !GameIsInRaid() ) { return false }
+    let _emission = EmissionIsActive()
+    let _hour = TimeGetHour()
+    let _night = _hour >= 21 or _hour < 5
+    if ( _emission and !bc_emission ) { bc_say("emission",2) }
+    if ( _night and !bc_night and !_emission ) { bc_say("night",0) }
+    bc_night = _night
+    bc_emission = _emission
+},true)
+EventAssignFunction("draw_gui",func() {
+    if ( bc_frame >= 0 and GameIsInRaid() and !CoopIsActive() and InstanceExists(bc_watched) ) {
+        DrawSpriteExt(bc_bowl,bc_frame,960,805,4,4,0,16777215,1)
+    }
+    if ( bc_ttl > 0 and GameIsInRaid() and !CoopIsActive() and InstanceExists(bc_owner) ) {
+        DrawText(961,871,bc_text,"#121210",1,1,fa_center)
+        DrawText(960,870,bc_text,"#FFE5A6",1,1,fa_center)
+    }
+})

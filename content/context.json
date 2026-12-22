@@ -1,0 +1,9 @@
+{
+  "player_damaged": ["You're hit! Duck!", "Cover! I've got you.", "You're hit. Move.", "Hey! Get down!"],
+  "player_healed": ["Save a wrap for my bowl.", "Better. Still be careful.", "Good. Keep the blood inside.", "Back in action!"],
+  "weather_changed": ["Rain or shine, lunch at noon.", "Forecast revised. Again.", "So much for the forecast.", "Ooh! Weather update!"],
+  "night": ["Midnight snack?", "Dark. Stay inside my wings.", "Read the map before dark next time.", "Stars! Look up!"],
+  "emission": ["Shelter! Now!", "Emission! Get inside!", "Emission. Move indoors.", "Inside! Hurry!"],
+  "extraction_started": ["Rice cooker, here I come.", "Almost safe. Almost.", "Please stay in the circle.", "Countdown! We're going home!"],
+  "extraction_cancelled": ["Lunch postponed?", "That was a provisional exit.", "A circle. How difficult is it?", "Bonus lap!"]
+}
