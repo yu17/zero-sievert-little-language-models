@@ -1,0 +1,8 @@
+/private-saves/
+/workshop/
+/dist/*-growth-items-*.zip
+/design/adults-concept.png
+the-last-ration*.png
+.DS_Store
+__pycache__/
+*.pyc

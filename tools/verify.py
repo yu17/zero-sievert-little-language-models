@@ -10,8 +10,12 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+version = (ROOT / 'VERSION').read_text().strip()
+identity = json.loads((ROOT/'content/identity.json').read_text())
+assert identity == dict(name='Little Language Models', folder='Bunker Companions', id='fishy.bunkercompanions')
+stem = identity['name'].replace(' ', '-')
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--growth-only', action='store_true', help='Verify the public Growth package on its own.')
+parser.add_argument('--growth-only', action='store_true', help='Verify the standard Growth package on its own.')
 args = parser.parse_args()
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
@@ -130,11 +134,11 @@ for actor,atlas in review['atlas'].items():
         motion(frames,actor,stage)
     assert heights[0]>heights[1]
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
-for flavor in (('growth',) if args.growth_only else ('adults','growth','growth-observations')):
+for flavor in ('growth',) if args.growth_only else ('adults','growth','growth-observations'):
     stages=['adult'] if flavor=='adults' else ['adult','youth']
-    with zipfile.ZipFile(ROOT/'dist'/f'Bunker-Companions-{flavor}.zip') as z:
+    with zipfile.ZipFile(ROOT/'dist'/f'{stem}-{flavor}-{version}.zip') as z:
         assert z.testzip() is None
-        root='Bunker Companions/'
+        root=identity['folder']+'/'
         init=z.read(root+'init.script').decode()
         meta=z.read(root+'meta.ini').decode()
         assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
@@ -146,9 +150,11 @@ for flavor in (('growth',) if args.growth_only else ('adults','growth','growth-o
             config=configparser.ConfigParser(interpolation=None)
             config.read_string(meta)
             mod=config['mod']
-            assert mod['version']=='v0.4.1' and mod['id']=='fishy.bunkercompanions'
-            assert mod['name']=='Bunker Companions' and mod['author']=='fishy'
-            assert mod['coop']=='required' and 'workshop_id' not in mod
+            assert mod['version']==version and mod['id']==identity['id']
+            assert mod['name']==identity['name'] and mod['author']=='fishy'
+            assert identity['name'] in init and 'Bunker Companions' not in init
+            assert mod['coop']=='required' and config.sections()==['mod']
+            assert not {'workshop_id','author_id'}.intersection(mod)
             assert mod['tags'].split(',')==(['pets','coop','Misc'] if flavor=='growth' else ['pets'])
             assert all(c['name'] in mod['description'] for c in review['chars'].values())
             assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta

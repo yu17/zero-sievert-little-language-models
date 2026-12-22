@@ -1,4 +1,4 @@
-# Bunker Companions · credits and reuse
+# Little Language Models · credits and reuse
 
 An unofficial, noncommercial fan mod for ZERO Sievert by **fishy**. The four pixel illustrations are new interpretations of fan designs. The artists and companies below have no affiliation with this project.
 

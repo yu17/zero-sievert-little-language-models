@@ -1,10 +1,10 @@
-# Bunker Companions for ZERO Sievert
+# Little Language Models for ZERO Sievert
 
 Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise a companion in the bunker, take her on raids and find out what she thinks of the twelve forks in your backpack.
 
 ![DeepSeek in a steel bowl, ChatGPT with dragon horns, Claude with her ledger and Gemini with a star. Adults above, youths below.](design/comparison.png)
 
-**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Manual ZIP v0.4.1](dist/Bunker-Companions-growth.zip) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
+**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Manual ZIP v0.4.1](dist/Bunker-Companions-growth.zip) · [Source on GitHub](https://github.com/yu17/zero-sievert-little-language-models) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
 
 **Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). English dialogue. Solo and co-op.
 
@@ -23,24 +23,28 @@ The mod adds four species with 820 animation frames, 153 written English lines a
 
 ## Install
 
+**Upgrading from Bunker Companions?** The Workshop item stays the same. The mod keeps its original folder name `Bunker Companions` because ZERO Sievert records it in saves and activation settings. Leave the folder name intact. The v0.4.1 release still shows the old name in the Mods menu.
+
 Choose one installation method per player. For co-op, everyone needs the DLC and the same mod version enabled.
 
 ### Steam Workshop (recommended)
 
 1. Close ZERO Sievert. If you previously installed the ZIP, move the `Bunker Companions` folder out of `ZERO Sievert/Mods/` first.
-2. Open [Bunker Companions on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958), click **Subscribe** and wait for Steam to finish downloading.
-3. Launch ZERO Sievert, open **Mods → Installed** and enable **Bunker Companions**. Visit Nina in the bunker to adopt a companion.
+2. Open [Little Language Models on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958), click **Subscribe** and wait for Steam to finish downloading.
+3. Launch ZERO Sievert and open **Mods → Installed**. Enable **Bunker Companions** for v0.4.1 or **Little Language Models** for v0.4.2. Visit Nina in the bunker to adopt a companion.
 
 ### Manual ZIP
 
 1. Close the game. If you're switching from the Workshop, unsubscribe first.
 2. Download and extract the [v0.4.1 ZIP](dist/Bunker-Companions-growth.zip). In Steam, choose **ZERO Sievert → Manage → Browse local files**.
 3. Move any older manual copy out of `Mods/`, then copy the extracted `Bunker Companions` folder into `Mods/`. Check that `ZERO Sievert/Mods/Bunker Companions/meta.ini` exists.
-4. Launch the game, enable **Bunker Companions** in **Mods → Installed** and visit Nina in the bunker.
+4. Launch the game, enable **Bunker Companions** in **Mods → Installed** for this v0.4.1 download and visit Nina in the bunker.
 
 ## Release status
 
-**v0.4.1 is live on Steam Workshop** and available as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
+**Little Language Models v0.4.2 is in development.** Builds from this source show the new name in the Mods menu and keep the original save and co-op identifiers.
+
+**v0.4.1 was released as Bunker Companions** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
 
 Players confirmed basic co-op play with the manual v0.4.0 build. We haven't yet verified installation, updates or co-op play through the Workshop.
 
@@ -62,7 +66,11 @@ ruby build.rb
 python3 tools/verify.py --growth-only
 ```
 
-The build writes `dist/Bunker-Companions-growth.zip` and refreshes the offline preview. The Ogg Vorbis files are included. To change the voices, run `python3 tools/voice_study.py` with Python 3.10+ and FFmpeg, then rebuild. The standard build excludes the experimental solo HUD.
+The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth-<version>.zip` alongside the original v0.4.1 download. It refreshes the offline preview. Local development builds may be ahead of the published release. The Ogg Vorbis files are included. To change the voices, run `python3 tools/voice_study.py` with Python 3.10+ and FFmpeg, then rebuild.
+
+### Workshop updates
+
+Manual ZIPs omit ownership metadata. To update the existing Workshop listing, use `ruby build.rb --workshop-update "/path/to/Mods/Bunker Companions"`. This requires the verified original author metadata at `workshop/owner-meta.ini` and the author's matching local copy. It stages a separate private ZIP for item `3860904958`. After installing the staged folder, run `python3 tools/workshop.py --check "/path/to/Mods/Bunker Companions"` before using the game's uploader. Both commands leave the installation and Steam untouched.
 
 ## Art, attribution and reuse
 

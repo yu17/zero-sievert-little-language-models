@@ -7,10 +7,18 @@ require_relative 'art/pose'
 require_relative 'art/youth'
 require_relative 'art/motion'
 Dir.chdir(__dir__)
-abort 'Usage: ruby build.rb [--adults] [--observations]' unless (ARGV-%w[--adults --observations]).empty?
+update=ARGV.first=='--workshop-update' && ARGV.size==2 && !ARGV.last.start_with?('--')
+abort 'Usage: ruby build.rb [--adults] [--observations] | --workshop-update AUTHOR_MOD_FOLDER' unless update || (ARGV-%w[--adults --observations]).empty?
+version=File.read('VERSION').strip
+abort 'Invalid VERSION' unless /\Av\d+\.\d+\.\d+\z/.match?(version)
 adults=ARGV.include?('--adults')
 obs=ARGV.include?('--observations')
-dir='Bunker Companions'
+# ZERO Sievert persists the directory name in saves and mods_enabled.json.
+identity=JSON.parse(File.read('content/identity.json'))
+dir=identity.fetch('folder')
+title=identity.fetch('name')
+abort 'Unexpected mod folder or ID' unless dir=='Bunker Companions' && identity['id']=='fishy.bunkercompanions'
+abort 'Invalid title' unless /\A[A-Za-z0-9 ]+\z/.match?(title)
 flavor=adults ? 'adults' : 'growth'
 flavor+='-observations' if obs
 chars=JSON.parse(File.read('content/characters.json'))
@@ -145,9 +153,9 @@ Dir.mktmpdir do |tmp|
     script+=File.read('content/observations.script')
   end
   File.write(File.join(dest,'init.script'),<<~CS)
-    -- Bunker Companions. Generated from content/, art/ and design/voices/ by build.rb.
+    -- #{title}. Generated from content/, art/ and design/voices/ by build.rb.
     if ( ModApiGetVersion() < 5 ) {
-        ShowMessage("Bunker Companions needs Mod API 5.")
+        ShowMessage("#{title} needs Mod API 5.")
     } else {
     #{script}
     }
@@ -160,18 +168,24 @@ Dir.mktmpdir do |tmp|
   description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. #{details} #{mode} Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]
-    name=Bunker Companions
-    id=fishy.bunkercompanions
+    name=#{title}
+    id=#{identity.fetch('id')}
     description=#{description}
-    version=v0.4.1
+    version=#{version}
     author=fishy
     tags=#{standard ? 'pets,coop,Misc' : 'pets'}
     coop=required
   META
-  # Update only our own named build outputs. Never touch an installation.
-  archive="Bunker-Companions-#{flavor}.zip"
+  # Keep the original v0.4.1 download intact. New packages are versioned.
+  archive="#{title.tr(' ','-')}-#{flavor}-#{version}.zip"
   raise 'zip failed' unless system('zip','-q','-r',archive,dir,chdir:tmp)
   FileUtils.mv(File.join(tmp,archive),File.join('dist',archive),force:true)
   File.write('Preview.html',File.read('tools/preview.html').sub('/* DATA */'){JSON.generate(data).gsub('</','<\\/')})
 end
 puts "#{flavor}: #{chars.size} species, #{count} frames, #{words.values.flat_map(&:values).flatten.size} built-in lines."
+if update
+  abort 'Update verification failed' unless system('python3','tools/verify.py','--growth-only')
+  abort 'No Workshop update staged' unless system('python3','tools/workshop.py','--stage',ARGV.last)
+else
+  puts 'Manual build only. Use --workshop-update with the original author folder before publishing.'
+end

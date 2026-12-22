@@ -1,4 +1,4 @@
-# Bunker Companions artwork license
+# Little Language Models artwork license
 
 © 2026 fishy
 
