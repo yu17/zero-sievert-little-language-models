@@ -12,12 +12,13 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 version = (ROOT / 'VERSION').read_text().strip()
 identity = json.loads((ROOT/'content/identity.json').read_text())
-assert identity == dict(name='Little Language Models', folder='Bunker Companions', id='fishy.bunkercompanions')
+assert identity['name'] == identity['folder'] == 'Little Language Models'
+assert identity['id'] == 'fishy.littlelanguagemodels'
 stem = identity['name'].replace(' ', '-')
 parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--growth-only', action='store_true', help='Verify the standard Growth package on its own.')
-mode.add_argument('--items', action='store_true', help='Verify the optional item study.')
+mode.add_argument('--items', action='store_true', help='Verify the separate playtest copy.')
 args = parser.parse_args()
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
@@ -145,10 +146,12 @@ for actor,atlas in review['atlas'].items():
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
 flavors = ('growth',) if args.growth_only else ('adults','growth','growth-observations')
 for flavor in (('growth-items',) if args.items else flavors):
+    includes_items = flavor in ('growth', 'growth-items')
     stages=['adult'] if flavor=='adults' else ['adult','youth']
     with zipfile.ZipFile(ROOT/'dist'/f'{stem}-{flavor}-{version}.zip') as z:
         assert z.testzip() is None
         root=identity['folder']+'/'
+        assert all(name.startswith(root) and '..' not in Path(name).parts for name in z.namelist())
         init=z.read(root+'init.script').decode()
         meta=z.read(root+'meta.ini').decode()
         assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
@@ -162,25 +165,30 @@ for flavor in (('growth-items',) if args.items else flavors):
             mod=config['mod']
             assert mod['version']==version and mod['id']==identity['id']
             assert mod['name']==identity['name'] and mod['author']=='fishy'
-            assert identity['name'] in init and 'Bunker Companions' not in init
+            assert init.startswith('-- '+identity['name']+'.')
             assert mod['coop']=='required' and config.sections()==['mod']
             assert not {'workshop_id','author_id'}.intersection(mod)
             assert mod['tags'].split(',')==(['pets','coop','Misc'] if flavor=='growth' else ['pets'])
             assert all(c['name'] in mod['description'] for c in review['chars'].values())
             assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
             assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
-            if flavor=='growth':
+            if includes_items:
                 expected={'init.script','meta.ini','icon.png','CREDITS.md'}
                 expected.update(re.findall(r'file: "([^"]+\.png)"',init))
                 expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
+                expected.update(re.findall(r'"(items/[a-z_]+\.png)"',init))
                 assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
+            if flavor=='growth':
+                assert 'Return Key' in mod['description'] and 'Solo and co-op.' in mod['description']
+                assert 'test' not in mod['description'].lower()
             voices(z,root,init)
         assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
         items = {'bc_token','bc_tuna_rice','bc_reset_card','bc_book','bc_tpu','bc_return_key'}
-        assert all((f'"{item}"' in init)==(flavor=='growth-items') for item in items)
-        assert ('TraderAddItem(' in init)==(flavor=='growth-items')
-        if flavor=='growth-items':
+        assert all((f'"{item}"' in init)==includes_items for item in items)
+        assert ('TraderAddItem(' in init)==includes_items
+        if includes_items:
             assert (ROOT/'content/items.script').read_text() in init
+            assert init.count('EventAssignFunction("enter_hub"')==1
             assert 'EventAssignFunction("enter_hub", func()' in init and 'TraderExists("ud_keeper")' in init
             assert 'TraderClear(' not in init and 'TraderCreate(' not in init
             assert init.index('TraderRemoveItem("ud_keeper", _item)') < init.index('TraderAddItem("ud_keeper", _item, _count)')

@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = json.loads((ROOT / 'content/identity.json').read_text())
-MOD = IDENTITY['folder']  # directory key used by existing saves
+MOD = IDENTITY['folder']
 TITLE = IDENTITY['name']
 ITEM = '3860904958'
 VERSION = (ROOT / 'VERSION').read_text().strip()
@@ -24,7 +24,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def metadata(raw, owner=True):
+def _parse_metadata(raw, owner):
     ini = configparser.ConfigParser(interpolation=None, strict=True)
     ini.read_string(raw.decode('utf-8-sig'))
     require(not ini.defaults() and ini.sections() == (['mod', 'leave blank'] if owner else ['mod']),
@@ -33,10 +33,8 @@ def metadata(raw, owner=True):
         return {k: v[1:-1] if v.startswith('"') and v.endswith('"') else v
                 for k, v in ini[section].items()}
     mod = fields('mod')
-    # Accept the first release as the source of ownership, never as a new payload.
-    allowed = {TITLE, MOD} if owner else {TITLE}
-    require(mod.get('name') in allowed and mod.get('id') == IDENTITY['id'] == 'fishy.bunkercompanions'
-            and mod.get('author') == 'fishy', 'Wrong mod identity.')
+    require(mod.get('author') == 'fishy' and re.fullmatch(r'[A-Za-z0-9 ]+', mod.get('name', ''))
+            and re.fullmatch(r'fishy\.[a-z0-9_.-]+', mod.get('id', '')), 'Wrong mod identity.')
     require(not {'workshop_id', 'author_id'}.intersection(mod), 'IDs belong under [leave blank].')
     if not owner:
         return mod, None
@@ -47,11 +45,28 @@ def metadata(raw, owner=True):
     return mod, ids
 
 
-def read_owner(folder):
-    require(folder.name == MOD and not folder.is_symlink(), 'Select the local Bunker Companions folder.')
+def metadata(raw, owner=True):
+    mod, ids = _parse_metadata(raw, owner)
+    require(mod['name'] == TITLE == MOD and mod['id'] == IDENTITY['id'], 'Wrong mod identity.')
+    return mod, ids
+
+
+def original_owner():
+    # The original author record predates the change to the in-game mod ID.
+    return _parse_metadata(REFERENCE.read_bytes(), owner=True)
+
+
+def read_owner(folder, *, allow_original=False):
+    reference = REFERENCE.read_bytes()
+    original, pinned = _parse_metadata(reference, owner=True)
+    require(not folder.is_symlink(), 'Unexpected linked author folder.')
     require(not (folder/'meta.ini').is_symlink(), 'Unexpected linked metadata.')
-    _, pinned = metadata(REFERENCE.read_bytes())
-    mod, ids = metadata((folder/'meta.ini').read_bytes())
+    raw = (folder/'meta.ini').read_bytes()
+    # Only the verified backup can supply Workshop IDs under a previous mod ID.
+    if allow_original and folder.name == original['name'] and raw == reference:
+        return original, pinned
+    require(folder.name == MOD, f'Expected the verified original or the {MOD} folder.')
+    mod, ids = metadata(raw)
     require(ids == pinned, 'Installed Workshop ownership differs from the verified original.')
     return mod, ids
 
@@ -59,12 +74,19 @@ def read_owner(folder):
 def payload(ids):
     with zipfile.ZipFile(PACKAGE) as z:
         files = {p.filename: z.read(p) for p in z.infolist() if not p.is_dir()}
-    require(all(n.startswith(MOD + '/') and '..' not in Path(n).parts for n in files),
-            'Unexpected archive path.')
+        require(len(files) == sum(not p.is_dir() for p in z.infolist()), 'Duplicate package entries.')
+        require(all(n.startswith(MOD + '/') and '..' not in Path(n).parts for n in z.namelist()),
+                'Unexpected archive path.')
     key = MOD + '/meta.ini'
     mod, _ = metadata(files[key], owner=False)
     require(mod['version'] == VERSION and mod['tags'] == 'pets,coop,Misc' and mod['coop'] == 'required',
             'Expected the standard Growth build for the current VERSION.')
+    # The version alone cannot distinguish earlier builds without the six items.
+    script = (ROOT/'content/items.script').read_bytes()
+    icons = re.findall(r'"(items/[a-z_]+\.png)"', script.decode())
+    require(script and script in files[MOD+'/init.script'] and icons and
+            all(MOD+'/'+icon in files for icon in icons),
+            'Item script or artwork is missing or outdated. Rebuild the standard ZIP.')
     # Retain the exact strings the game wrote, including the decimal suffix.
     footer = '[leave blank]\n' + ''.join(f'{k}="{ids[k]}"\n' for k in ('workshop_id', 'author_id'))
     files[key] = files[key].rstrip() + b'\n' + footer.encode()
@@ -73,7 +95,7 @@ def payload(ids):
 
 
 def run(folder, stage):
-    current, ids = read_owner(folder)
+    current, ids = read_owner(folder, allow_original=stage)
     expected, files = payload(ids)
     if stage:
         path = PRIVATE / f'update-{ITEM}-{VERSION}.zip'

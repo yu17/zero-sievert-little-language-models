@@ -2,7 +2,7 @@
 
 ZERO Sievert 1.5.2 · Steam build 27578822 · Mod API 5
 
-**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice the hunter breaking armor or stepping out of an extraction. The most convincing second line remembers the first event. The items have a separate prototype. The new dialogue examples below are proposals.
+**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice the hunter breaking armor or stepping out of an extraction. The most convincing second line remembers the first event. The six items are included in the v0.4.2 candidate. The new dialogue examples below are proposals.
 
 [English and Chinese review](dialogue.html) · [Spreadsheet version](dialogue.csv) · [Published release](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)
 
@@ -31,13 +31,13 @@ The three dog-like species and cat-like Gemini inherit behavior through `like`. 
 4. Throwing and training check for a separate `pet_treat` record. The native trick reward routine searches the bag for an eligible treat and weighs its value. A Token that works in the bowl does not automatically count as a training reward. The co-op interaction with another player's pet has its own selection logic.
 5. Fetch looks for `pet_toy` on the item. The stock tennis ball has 20 fun, 0.55 bounce and 0.7 friction. Tracking and return use the item ID. The display may still refer to a “ball” for a different shape. Simply creating a zero-damage throwable does not establish fetch behavior.
 
-### Optional item study
+### Companion items
 
 [View the six items](kit.html) · [PNG sheet](kit.png) · [Item definitions](../content/items.script) · [Pixel grids](../art/pantry.rb)
 
-All four companions share one **Token Wafer** meal and one **Return Key** fetch toy. The original tennis ball stays available. Character associations are themes, and the game still rolls individual preferences. These recipes are in the separate solo test build. The English names and descriptions go into the build. The Chinese names below are for review.
+All four companions share one **Token Wafer** meal and one **Return Key** fetch toy. The original tennis ball stays available. Character associations are themes, and the game still rolls individual preferences. The standard v0.4.2 build includes these recipes. The English names and descriptions go into the build. The Chinese names below are for review.
 
-**Buy from Nina or craft immediately.** The item build registers Nina’s stock on bunker entry. Her next regular restock at 07:00 in-game has a base supply of eight Token Wafers, four of each treat and two Return Keys. The trader quantity setting can scale those numbers. Existing saves can retain the previous selection until the next restock. Close trade and sleep across 07:00 before checking both the food and general pages. The six workbench recipes require no module upgrades.
+**Buy from Nina or craft immediately.** The mod registers Nina’s stock on bunker entry. Her next regular restock at 07:00 in-game has a base supply of eight Token Wafers, four of each treat and two Return Keys. The trader quantity setting can scale those numbers. Existing saves can retain the previous selection until the next restock. Close trade and sleep across 07:00 before checking both the food and general pages. The six workbench recipes require no module upgrades.
 
 The game registers Nina (`ud_keeper`) after mod initialization. The `enter_hub` callback checks that she exists, removes only matching custom IDs from her restock list, then adds each available item once. This leaves cached offers and other traders alone. If Nina is unavailable, the recipes still work. Test both purchase and crafting, and check for duplicate stock after another bunker visit.
 
@@ -52,7 +52,7 @@ The game registers Nina (`ud_keeper`) after mod initialization. The `enter_hub` 
 
 **All four treats are edible by design.** Eating the Limit Reset Card, Book or TPU is part of the joke. Keep the eating and training interactions. These three items use material scrap and give the hunter zero energy and no thirst effect. Claude’s book grants no skill points. Gemini’s TPU uses a relay so players can craft it without spending a valuable CPU.
 
-**Engine limits.** The wafer uses documented item functions and an observed bowl fallback. The API has no published setter for `pet_toy` or `pet_treat`. The prototype uses the tennis ball, biscuit and cat treat as runtime templates through `WeaponCopy`. The documentation only promises weapon copies. Both treat templates include `pet_food` and `consumable` data. After a game update, check that the hunter's overrides apply only to the copies and that each treat can reward a trick. Verify throwing, fetch and same-item return independently.
+**Engine limits.** The wafer uses documented item functions and an observed bowl fallback. The API has no published setter for `pet_toy` or `pet_treat`. The mod uses the tennis ball, biscuit and cat treat as runtime templates through `WeaponCopy`. The documentation only promises weapon copies. Both treat templates include `pet_food` and `consumable` data. After a game update, check that the hunter's overrides apply only to the copies and that each treat can reward a trick. Verify throwing, fetch and same-item return independently.
 
 ## Make actions feel connected
 
@@ -91,13 +91,13 @@ Group `rain_1…3`, `fog_1…2`, `snow_1…3`, `rad_rain_1…3`, `sun_1`, `cloud
 
 ## Before a public release
 
-The first solo playtest went well. All six items appeared once each in Nina’s saved stock alongside her original supplies. A Token Wafer also appeared outside the shop in the save. These checks cover the item build. The current standard and Workshop packages omit the items.
+The first solo playtest went well. All six items appeared once each in Nina’s saved stock alongside her original supplies. A Token Wafer also appeared outside the shop in the save. The v0.4.2 standard and Workshop candidates include the same item definitions and artwork.
 
-For co-op, install one identical item ZIP on host and guest. Confirm both can join, find the items after restock, buy or craft them, see a thrown treat and retrieve the same Return Key. Check inventory counts after a save, reload and reconnect. Test the Workshop package again after the item build becomes the standard build.
+For co-op, install one identical item ZIP on host and guest. Confirm both can join, find the items after restock, buy or craft them, see a thrown treat and retrieve the same Return Key. Check inventory counts after a save, reload and reconnect. Verify the subscribed Workshop copy after publication.
 
-Test the optional items in a disposable save. Compare bowl contents and needs before and after one Token Wafer. Check that the hunter can eat another, that the native training menu accepts each themed treat alone and that the regular tennis ball still works. Throw the key beside each awake, rested companion. Check ground art, pickup, return, a full bag, room transitions and reload. Confirm item IDs, quantities and the original throw distance. A “no room” message may use the stock noun. Confirm the vanilla items still work after disabling the study. Then test matched co-op builds.
+Test the items in a disposable save. Compare bowl contents and needs before and after one Token Wafer. Check that the hunter can eat another, that the native training menu accepts each themed treat alone and that the regular tennis ball still works. Throw the key beside each awake, rested companion. Check ground art, pickup, return, a full bag, room transitions and reload. Confirm item IDs, quantities and the original throw distance. A “no room” message may use the stock noun. Confirm the vanilla items still work after disabling the study. Then test matched co-op builds.
 
-The standard build, the item study and the solo HUD are separate. The feedback examples above are writing candidates and are outside the dialogue inventory.
+The experimental solo HUD is separate from the standard build. The feedback examples above are writing candidates and are outside the dialogue inventory.
 
 ## Evidence
 

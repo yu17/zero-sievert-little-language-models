@@ -9,21 +9,23 @@ require_relative 'art/motion'
 require_relative 'art/items'
 Dir.chdir(__dir__)
 update=ARGV.first=='--workshop-update' && ARGV.size==2 && !ARGV.last.start_with?('--')
-items=ARGV==['--items']
-abort 'Usage: ruby build.rb [--adults] [--observations] | --items | --workshop-update AUTHOR_MOD_FOLDER' unless update || items || (ARGV-%w[--adults --observations]).empty?
+playtest=ARGV==['--items']
+abort 'Usage: ruby build.rb [--adults] [--observations] | --items | --workshop-update AUTHOR_MOD_FOLDER' unless update || playtest || (ARGV-%w[--adults --observations]).empty?
 version=File.read('VERSION').strip
 abort 'Invalid VERSION' unless /\Av\d+\.\d+\.\d+\z/.match?(version)
 adults=ARGV.include?('--adults')
 obs=ARGV.include?('--observations')
-# ZERO Sievert persists the directory name in saves and mods_enabled.json.
+# All variants share the same folder, menu title and co-op ID.
 identity=JSON.parse(File.read('content/identity.json'))
 dir=identity.fetch('folder')
 title=identity.fetch('name')
-abort 'Unexpected mod folder or ID' unless dir=='Bunker Companions' && identity['id']=='fishy.bunkercompanions'
+abort 'Expected the mod title as the archive folder' unless dir==title
+abort 'Unexpected mod ID' unless identity.fetch('id')=='fishy.littlelanguagemodels'
 abort 'Invalid title' unless /\A[A-Za-z0-9 ]+\z/.match?(title)
 flavor=adults ? 'adults' : 'growth'
 flavor+='-observations' if obs
-flavor+='-items' if items
+flavor+='-items' if playtest
+standard=flavor=='growth'
 chars=JSON.parse(File.read('content/characters.json'))
 voices=JSON.parse(File.read('content/voices.json'))
 words=JSON.parse(File.read('content/words.json'))
@@ -148,7 +150,8 @@ Dir.mktmpdir do |tmp|
   thumbnail(File.join(dest,'icon.png'),preview.first)
   FileUtils.cp('content/CREDITS.md',dest)
   script=scripts.flatten.join("\n")
-  if items
+  # The HUD experiment has its own enter_hub callback. Keep it separate.
+  if standard || playtest
     item_script=File.read('content/items.script')
     Items.write(dest,item_script)
     script+="\n"+item_script
@@ -169,11 +172,11 @@ Dir.mktmpdir do |tmp|
     }
   CS
   # Only the standard Growth build is advertised for co-op. The experimental
-  # HUD is solo-only. Keep the same display name and save identifiers.
-  standard=!adults && !obs && !items
+  # HUD is solo-only.
   details=adults ? 'Adult adoption.' : 'Raise four voiced pets from youth to adulthood.'
   mode=obs ? 'Experimental solo HUD.' : (standard ? 'Solo and co-op.' : 'Solo test.')
-  mode='Solo food and fetch test.' if items
+  mode='Food and fetch playtest.' if playtest
+  details='Raise them, buy or craft six items and play fetch with a Return Key.' if standard
   description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. #{details} #{mode} Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]

@@ -23,30 +23,30 @@ The mod adds four species with 820 animation frames, 153 written English lines a
 
 ## Install
 
-**Upgrading from Bunker Companions?** The Workshop item stays the same. The mod keeps its original folder name `Bunker Companions` because ZERO Sievert records it in saves and activation settings. Leave the folder name intact. The v0.4.1 release still shows the old name in the Mods menu.
+**Upgrading to v0.4.2?** The Workshop listing stays the same. The install folder is now `Little Language Models/` and the in-game mod ID is `fishy.littlelanguagemodels`. Back up your save first. Earlier mod data may not carry over, and older saves may report “Mods are off”. Move any earlier manual copy out of `Mods/` and enable only the new copy before loading.
 
-Choose one installation method per player. For co-op, everyone needs the DLC and the same mod version enabled.
+Choose one installation method per player. For co-op, everyone needs the DLC and the same build enabled. Earlier v0.4.2 test ZIPs used a different mod ID. Replace them on both host and guest before testing.
 
 ### Steam Workshop (recommended)
 
-1. Close ZERO Sievert. If you previously installed the ZIP, move the `Bunker Companions` folder out of `ZERO Sievert/Mods/` first.
+1. Close ZERO Sievert. If you previously installed the ZIP, move the manually installed folder out of `ZERO Sievert/Mods/` first.
 2. Open [Little Language Models on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958), click **Subscribe** and wait for Steam to finish downloading.
-3. Launch ZERO Sievert and open **Mods → Installed**. Enable **Bunker Companions** for v0.4.1 or **Little Language Models** for v0.4.2. Visit Nina in the bunker to adopt a companion.
+3. Launch ZERO Sievert and open **Mods → Installed**. Enable **Little Language Models** for v0.4.2. The published v0.4.1 entry still uses its original title. Visit Nina in the bunker to adopt a companion.
 
 ### Manual ZIP
 
 1. Close the game. If you're switching from the Workshop, unsubscribe first.
-2. Download and extract the [v0.4.1 ZIP](dist/Bunker-Companions-growth.zip). In Steam, choose **ZERO Sievert → Manage → Browse local files**.
-3. Move any older manual copy out of `Mods/`, then copy the extracted `Bunker Companions` folder into `Mods/`. Check that `ZERO Sievert/Mods/Bunker Companions/meta.ini` exists.
-4. Launch the game, enable **Bunker Companions** in **Mods → Installed** for this v0.4.1 download and visit Nina in the bunker.
+2. Extract your ZIP. The v0.4.1 download above keeps its original folder and title. In Steam, choose **ZERO Sievert → Manage → Browse local files**.
+3. Move any older manual copy out of `Mods/`, then copy the extracted mod folder into `Mods/`. For v0.4.2 the file should be at `ZERO Sievert/Mods/Little Language Models/meta.ini`.
+4. Launch the game, enable the installed version in **Mods → Installed** and visit Nina in the bunker.
 
 ## Release status
 
-**Little Language Models v0.4.2 is in development.** Both ages have shorter arm reaches while running, and Gemini holds her hand closer during her star idle. The separate item build has passed an initial solo playtest. Co-op testing with the new items is still pending.
+**Little Language Models v0.4.2 is a release candidate.** Both ages have shorter arm reaches while running, and Gemini holds her hand closer during her star idle. The new items passed an initial solo playtest. Co-op verification and Workshop publication are pending.
 
-In the item build, buy a **Token Wafer** and a **Return Key** from Nina, or craft them at the workbench. All four treats are intentionally edible. DeepSeek gets a Tuna Rice Ball, ChatGPT gets a Limit Reset Card, Claude gets a Book and Gemini gets a TPU. Any companion can enjoy any of them. See the [item sheet](design/kit.png) for the six recipes.
+In v0.4.2, buy a **Token Wafer** and a **Return Key** from Nina, or craft them at the workbench. On existing saves, check Nina’s stock after the next 07:00 restock. All four treats are intentionally edible. DeepSeek gets a Tuna Rice Ball, ChatGPT gets a Limit Reset Card, Claude gets a Book and Gemini gets a TPU. Any companion can enjoy any of them. See the [item sheet](design/kit.png) for the six recipes.
 
-**v0.4.1 was released as Bunker Companions** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
+**v0.4.1 was released under the original title** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
 
 Players confirmed basic co-op play with the manual v0.4.0 build. We haven't yet verified installation, updates or co-op play through the Workshop.
 
@@ -74,8 +74,8 @@ The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth
 
 - [Item sheet](design/kit.html) · [Pixel art](art/pantry.rb) · [Recipes and Nina’s stock](content/items.script) — Run `ruby tools/kit.rb` to refresh the HTML from the inventory grids.
 - [Bilingual dialogue review](design/dialogue.html) · [CSV](design/dialogue.csv) — Current English, Simplified Chinese drafts and optional English edits. Open the HTML locally to filter by speaker or search for a trigger. After building, run `python3 tools/dialogue_review.py` to regenerate both files. The mod still uses the original English lines.
-- [Food, play and situational dialogue](design/interactions.md) — Run `ruby build.rb --items` and `python3 tools/verify.py --items` for the playtest ZIP. The standard build and the Workshop update command currently omit all six items. The experimental HUD remains separate. Match the exact ZIP on both machines for co-op testing because the two builds share a display name and version.
-- **Maintainer builds** — Manual ZIPs omit ownership metadata. To update the existing Workshop listing, use `ruby build.rb --workshop-update "/path/to/Mods/Bunker Companions"`. This requires the verified original author metadata at `workshop/owner-meta.ini` and the author's matching local copy. It stages a separate private ZIP for item `3860904958`. After installing the staged folder, run `python3 tools/workshop.py --check "/path/to/Mods/Bunker Companions"` before using the game's uploader. Both commands leave the installation and Steam untouched.
+- [Food, play and situational dialogue](design/interactions.md) — The standard and Workshop builds include all six items. The experimental HUD remains separate. Use `ruby build.rb --items` and `python3 tools/verify.py --items` to reproduce the playtest package. Use the same ZIP on both machines for co-op tests.
+- **Maintainer builds** — Manual ZIPs omit ownership metadata. Run `ruby build.rb --workshop-update "/path/to/author-mod-folder"` with the original author backup or the current owner installation. The tool checks the Workshop and author IDs against the private `workshop/owner-meta.ini` and stages a private ZIP for item `3860904958` with the current in-game mod ID. After installing the staged folder, run `python3 tools/workshop.py --check "/path/to/Mods/Little Language Models"` before using the game's uploader. Both commands leave the installation and Steam untouched.
 
 ## Art, attribution and reuse
 
