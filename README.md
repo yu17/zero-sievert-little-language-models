@@ -2,13 +2,15 @@
 
 [Open the interactive sprite preview](Preview.html) · [Compare behavior and audio](design/tuning.md) · [Audition the voices](design/voices/index.html) · [When the pets speak](design/behavior.md) · [Illustrated profiles](Bunker-Companions.pdf) · [Dialogue and API findings](design/dialogue.md) · [Design decisions and credits](design/characters.md)
 
-Four separate species for Nina’s adoption screen in ZERO Sievert. Each has one breed, its own English words and independent adult and youth sprites. All builds need **Mod API 5 and the Underdogs (and cats!) DLC**. The standard growth build is the first test. The packages have passed offline checks. Gameplay testing is still pending.
+Four separate species for Nina’s adoption screen in ZERO Sievert. Each has one breed, its own English words and independent adult and youth sprites. All builds need **Mod API 5 and the Underdogs (and cats!) DLC**.
+
+**Current build · Growth v0.4.0** — The host reports that basic co-op functionality works with the manual install. Workshop distribution is still in preparation. See the [release checks, permissions and Workshop instructions](WORKSHOP.md).
 
 ![Adult row above the youth row. DeepSeek, ChatGPT, Claude and Gemini from left to right.](design/comparison.png)
 
 ## Co-op release · v0.4.0
 
-Send friends [Bunker-Companions-v0.4.0-Coop.zip](dist/Bunker-Companions-v0.4.0-Coop.zip). The ZIP contains [installation instructions](content/INSTALL-Coop.txt) and the standard Growth folder. Extract it and copy only `Bunker Companions` into `ZERO Sievert/Mods/`. Enable the same version on the host and each guest. Everyone uses their own save. The setup script below is for the original test machine only.
+The [manual co-op ZIP](dist/Bunker-Companions-v0.4.0-Coop.zip) contains [installation instructions](content/INSTALL-Coop.txt) and the standard Growth folder. Extract it and copy only `Bunker Companions` into `ZERO Sievert/Mods/`. Enable the same version on the host and each guest. Everyone uses their own save. The setup script below is for the original test machine only.
 
 This release matches the installed host mod byte for byte. It has no Workshop ID, so guests need the ZIP. The co-op list compares displayed names and can miss differences between builds with the same name. Check that everyone uses the standard Growth release. The experimental HUD is for solo testing.
 
@@ -23,7 +25,7 @@ ZIP SHA-256 · `71bb337cee218bd6253e931c1e8a2b488374714c045b38d1331e6dcbbdb7055d
 * Both ages keep their own sprites. The hands and props sit lower. DeepSeek wears the wider [steel basin from the reference](gj-meme-1069.png). The illustrated profiles have also been updated.
 * Read [the behavior report](design/behavior.md) for line selection, timing, combat and the optional observation triggers. [Nina’s hats and learned tricks](design/equipment.md) explains which parts the public API can change.
 
-## First test · Growth in slot 2
+## Local test setup · Growth in slot 2
 
 Use [Bunker Companions Growth v0.4](dist/Bunker-Companions-growth.zip). **For an existing Growth v0.3 installation**, close the game and run this from the project folder in Terminal.
 
@@ -49,7 +51,9 @@ The private snapshot holds a plain `save_shared_1.dat`, a staged `save_shared_2.
 
 All three are alternative builds of the same mod, with the same folder, mod ID and breed IDs. Keep **one** enabled. Each ZIP contains a `Bunker Companions/` folder with `meta.ini`, `icon.png`, `init.script`, the sprite assets and credits. None makes network requests. The separate project in `../zero-sievert-pets` was left unchanged.
 
-### In-game test plan
+### In-game regression checklist
+
+The co-op report covers basic play. Individual checks below still need results recorded for each game build.
 
 1. In slot 2, check the existing companion and stash before making changes. Ask Nina to adopt a pet. Look for four new species tabs. The registration functions can succeed even if the DLC is missing.
 2. Adopt a youth. Check both facing directions, floor alignment, hands and the signature idle. Look for the growth countdown. Confirm the previous companion remains in Nina’s register, switch back and forth, then reload the test slot.
