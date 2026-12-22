@@ -14,6 +14,7 @@ dir='Bunker Companions'
 flavor=adults ? 'adults' : 'growth'
 flavor+='-observations' if obs
 chars=JSON.parse(File.read('content/characters.json'))
+voices=JSON.parse(File.read('content/voices.json'))
 words=JSON.parse(File.read('content/words.json'))
 context=JSON.parse(File.read('content/context.json'))
 keys=%w[woof woof_big yip growl attack yelp howl whine huff dig crunch bleh dizzy hunt hunt_got hunt_miss heavy praise young_days young_grown young_home]
@@ -30,10 +31,44 @@ def source(v)
   end
 end
 
-def registration(kind,key,data)
+def breed_registration(key,data)
   <<~CS
-    if ( #{kind}Exists("#{key}") == false ) {
-        if ( #{kind}Add("#{key}", #{source(data)}) == false ) {
+    if ( PetBreedExists("#{key}") == false ) {
+        if ( PetBreedAdd("#{key}", #{source(data)}) == false ) {
+            ModLog("Could not register #{key}")
+        }
+    }
+  CS
+end
+
+def species_registration(name,spec,groups,dest)
+  # Resolve all names before registering their species. Keep the DLC fallback
+  # available for this companion if any of its streams fail to load.
+  key="bc_#{name}"
+  loads=[]
+  spec[:sounds]=groups.transform_values do |keys|
+    keys.map do |clip|
+      raise "Unexpected sound #{clip}" unless /\A[a-z_]+\z/.match?(clip)
+      id="fishy_#{key}_#{clip}"
+      file="#{name}-#{clip}.ogg"
+      path=File.join('design','voices',file)
+      raise "Not a Vorbis file: #{path}" unless File.binread(path,64).include?("\x01vorbis")
+      FileUtils.cp(path,File.join(dest,'sounds',file))
+      loads<<%Q{if ( SoundLoad("#{id}", "sounds/#{file}") == "" ) { _#{key}_loaded = false }}
+      id
+    end
+  end
+  raise "Repeated sound for #{key}" unless loads.uniq==loads
+  <<~CS
+    if ( PetSpeciesExists("#{key}") == false ) {
+        let _#{key}_spec = #{source(spec)}
+        let _#{key}_loaded = true
+        #{loads.join("\n    ")}
+        if ( _#{key}_loaded == false ) {
+            StructRemove(_#{key}_spec, "sounds")
+            ModLog("Voice load failed for #{key}. Using DLC audio.")
+        }
+        if ( PetSpeciesAdd("#{key}", _#{key}_spec) == false ) {
             ModLog("Could not register #{key}")
         }
     }
@@ -56,6 +91,7 @@ scripts=[[],[]]
 FileUtils.mkdir_p(%w[dist design])
 Dir.mktmpdir do |tmp|
   dest=File.join(tmp,dir)
+  FileUtils.mkdir_p(File.join(dest,'sounds'))
   chars.each do |name,c|
     kind="bc_#{name}"
     breed="#{kind}_01"
@@ -65,7 +101,7 @@ Dir.mktmpdir do |tmp|
     raise "Missing growth placeholders" unless lines['young_days'].include?('[N]') && lines['young_grown'].include?('[NAME]')
     lines.values.flatten.each{|s| raise "Empty or long line #{s}" if s.empty? || s.length>42}
     spec={name:c['name'],title:"Adopt #{c['name']}",like:c['like'],words:lines,names_f:[c['name']],names_m:[c['name']]}
-    scripts[0]<<registration('PetSpecies',kind,spec)
+    scripts[0]<<species_registration(name,spec,voices.fetch(c['like']),dest)
     params={species:kind,name:c['name'],speed:c['speed'],voice:c['voice'],prey:c['prey'],shadow:'small'}
     atlas=data[:atlas][name]={}
     [ADULT,YOUTH].each_with_index do |art,age|
@@ -94,7 +130,7 @@ Dir.mktmpdir do |tmp|
       end
       params[age==0 ? :sprites : :puppy_sprites]=strips unless strips.empty?
     end
-    scripts[1]<<registration('PetBreed',breed,params)
+    scripts[1]<<breed_registration(breed,params)
   end
   Raster.sheet('design/adults.png',[preview.first],9)
   Raster.sheet('design/comparison.png',preview,9)
@@ -109,7 +145,7 @@ Dir.mktmpdir do |tmp|
     script+=File.read('content/observations.script')
   end
   File.write(File.join(dest,'init.script'),<<~CS)
-    -- Bunker Companions. Generated from content/ and art/ by build.rb.
+    -- Bunker Companions. Generated from content/, art/ and design/voices/ by build.rb.
     if ( ModApiGetVersion() < 5 ) {
         ShowMessage("Bunker Companions needs Mod API 5.")
     } else {
@@ -120,8 +156,8 @@ Dir.mktmpdir do |tmp|
     [mod]
     name=Bunker Companions
     id=fishy.bunkercompanions
-    description=Four companion species for the Underdogs DLC. #{adults ? 'Adult adoption.' : 'Young and adult stages.'}#{obs ? ' Experimental solo HUD.' : ''} Designs by ZipZipPipe and 上善无形. Noncommercial fan project.
-    version=v0.3.0
+    description=Four voiced companions for the Underdogs DLC. #{adults ? 'Adult adoption.' : 'Young and adult stages.'}#{obs ? ' Experimental solo HUD.' : ''} Designs by ZipZipPipe and 上善无形. Noncommercial fan project.
+    version=v0.4.0
     author=fishy
     tags=pets
   META

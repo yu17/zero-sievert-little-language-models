@@ -75,8 +75,41 @@ def motion(frames, actor, stage):
         assert len({cell[13:] for cell in cells})>=3, (actor,stage,action,'static body')
     assert frames['bark'][2][13:]!=rest[13:]
 
-for key in ('words','context'):
-    assert review[key]==json.loads((ROOT/'content'/f'{key}.json').read_text())
+def voices(z, root, init):
+    banks=json.loads((ROOT/'content/voices.json').read_text())
+    expected={'deepseek':(.85,.25),'gpt':(1.,.55),'claude':(.95,.35),'gemini':(1.2,.7)}
+    assets=set()
+    assert set(review['chars'])==set(expected)
+    for actor,(speed,prey) in expected.items():
+        data=review['chars'][actor]
+        assert (data['speed'],data['prey'],data['voice'])==(speed,prey,1.)
+        key='bc_'+actor
+        breed=init.split(f'PetBreedAdd("{key}_01", ',1)[1].split('sprites:',1)[0]
+        for field,value in [('voice',1.),('prey',prey),('speed',speed)]:
+            assert f'{field}: {value},' in breed, (actor,field)
+        prefix=init.split(f'PetSpeciesExists("{key}")',1)[1].split(f'PetSpeciesAdd("{key}", _{key}_spec)',1)[0]
+        slots=prefix.split('sounds: { ',1)[1].split(' }',1)[0]
+        assert f'StructRemove(_{key}_spec, "sounds")' in prefix
+        assert 'howl:' not in slots and 'yowl:' not in slots
+        groups=banks[data['like']]
+        assert set(groups)==({'meow','mew','hiss','screech','purr'} if actor=='gemini' else {'bark','pant'})
+        for group,keys in groups.items():
+            ids=[f'fishy_{key}_{clip}' for clip in keys]
+            assert group+': '+json.dumps(ids) in slots
+            for sound,clip in zip(ids,keys):
+                filename=f'{actor}-{clip}.ogg'
+                rel='sounds/'+filename
+                assert prefix.count(f'SoundLoad("{sound}", "{rel}")')==1
+                blob=z.read(root+rel)
+                assert blob==(ROOT/'design/voices'/filename).read_bytes()
+                assert blob.startswith(b'OggS') and b'\x01vorbis' in blob[:64]
+                assert blob[39]==1 and struct.unpack_from('<I',blob,40)[0]==44100
+                assets.add(rel)
+    assert len(assets)==init.count('SoundLoad(')==38
+    assert assets=={p[len(root):] for p in z.namelist() if p.endswith('.ogg')}
+
+for key,filename in [('words','words'),('context','context'),('chars','characters')]:
+    assert review[key]==json.loads((ROOT/'content'/f'{filename}.json').read_text())
 for actor,atlas in review['atlas'].items():
     heights=[]
     for stage in ['adult','youth']:
@@ -101,7 +134,12 @@ for flavor in ('adults','growth','growth-observations'):
         meta=z.read(root+'meta.ini').decode()
         assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
         assert '[net]' not in meta and 'ModPost' not in init
-        assert 'version=v0.3.0' in meta
+        # The unused adult-only v0.3 archive is kept for historical reference.
+        if flavor=='adults' and 'version=v0.3.0' in meta:
+            assert 'SoundLoad(' not in init
+        else:
+            assert 'version=v0.4.0' in meta
+            voices(z,root,init)
         assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
         if flavor.endswith('observations'):
             assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()
