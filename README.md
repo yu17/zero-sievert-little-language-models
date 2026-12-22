@@ -4,7 +4,7 @@ Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise a companion in the bu
 
 ![DeepSeek in a steel bowl, ChatGPT with dragon horns, Claude with her ledger and Gemini with a star. Adults above, youths below.](design/comparison.png)
 
-**[Download Growth v0.4.1](dist/Bunker-Companions-growth.zip)** · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
+**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Manual ZIP v0.4.1](dist/Bunker-Companions-growth.zip) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
 
 **Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). English dialogue. Solo and co-op.
 
@@ -23,13 +23,26 @@ The mod adds four species with 820 animation frames, 153 written English lines a
 
 ## Install
 
-1. Close the game. Download [the mod ZIP](dist/Bunker-Companions-growth.zip) and extract it. In Steam, choose **ZERO Sievert → Manage → Browse local files**.
-2. Move any older `Bunker Companions` folder outside `Mods/`. Copy the extracted folder into `Mods/` next to the game executable. The path should be `ZERO Sievert/Mods/Bunker Companions/meta.ini`.
-3. Start the game, enable **Bunker Companions** in **Mods**, then visit Nina in the bunker. Your existing save stays on your machine.
+Choose one installation method per player. For co-op, everyone needs the DLC and the same mod version enabled.
 
-**Co-op** — Everyone needs the DLC and the same mod version enabled. Keep a single copy per player. A manual installation must be shared with each guest separately.
+### Steam Workshop (recommended)
 
-**Release status** — Workshop publication is in preparation. Basic co-op play was reported working on the manual v0.4.0 build. v0.4.1 updates discovery tags, co-op metadata and credits. Gameplay, art and audio match v0.4.0. Workshop installation and updates have yet to be tested.
+1. Close ZERO Sievert. If you previously installed the ZIP, move the `Bunker Companions` folder out of `ZERO Sievert/Mods/` first.
+2. Open [Bunker Companions on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958), click **Subscribe** and wait for Steam to finish downloading.
+3. Launch ZERO Sievert, open **Mods → Installed** and enable **Bunker Companions**. Visit Nina in the bunker to adopt a companion.
+
+### Manual ZIP
+
+1. Close the game. If you're switching from the Workshop, unsubscribe first.
+2. Download and extract the [v0.4.1 ZIP](dist/Bunker-Companions-growth.zip). In Steam, choose **ZERO Sievert → Manage → Browse local files**.
+3. Move any older manual copy out of `Mods/`, then copy the extracted `Bunker Companions` folder into `Mods/`. Check that `ZERO Sievert/Mods/Bunker Companions/meta.ini` exists.
+4. Launch the game, enable **Bunker Companions** in **Mods → Installed** and visit Nina in the bunker.
+
+## Release status
+
+**v0.4.1 is live on Steam Workshop** and available as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
+
+Players confirmed basic co-op play with the manual v0.4.0 build. We haven't yet verified installation, updates or co-op play through the Workshop.
 
 ## Explore or build
 
