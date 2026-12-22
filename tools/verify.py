@@ -1,5 +1,7 @@
 """Read-only smoke test of every package, PNG header, frame and preview source."""
+import argparse
 import base64
+import configparser
 import json
 import re
 import struct
@@ -8,6 +10,9 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--growth-only', action='store_true', help='Verify the public Growth package on its own.')
+args = parser.parse_args()
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
 anims = 'idle run idle2 sleep sniff howl bark sit paw rollover playdead headshake headtilt'.split()
@@ -125,7 +130,7 @@ for actor,atlas in review['atlas'].items():
         motion(frames,actor,stage)
     assert heights[0]>heights[1]
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
-for flavor in ('adults','growth','growth-observations'):
+for flavor in (('growth',) if args.growth_only else ('adults','growth','growth-observations')):
     stages=['adult'] if flavor=='adults' else ['adult','youth']
     with zipfile.ZipFile(ROOT/'dist'/f'Bunker-Companions-{flavor}.zip') as z:
         assert z.testzip() is None
@@ -138,7 +143,21 @@ for flavor in ('adults','growth','growth-observations'):
         if flavor=='adults' and 'version=v0.3.0' in meta:
             assert 'SoundLoad(' not in init
         else:
-            assert 'version=v0.4.0' in meta
+            config=configparser.ConfigParser(interpolation=None)
+            config.read_string(meta)
+            mod=config['mod']
+            assert mod['version']=='v0.4.1' and mod['id']=='fishy.bunkercompanions'
+            assert mod['name']=='Bunker Companions' and mod['author']=='fishy'
+            assert mod['coop']=='required' and 'workshop_id' not in mod
+            assert mod['tags'].split(',')==(['pets','coop','Misc'] if flavor=='growth' else ['pets'])
+            assert all(c['name'] in mod['description'] for c in review['chars'].values())
+            assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
+            assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
+            if flavor=='growth':
+                expected={'init.script','meta.ini','icon.png','CREDITS.md'}
+                expected.update(re.findall(r'file: "([^"]+\.png)"',init))
+                expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
+                assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
             voices(z,root,init)
         assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
         if flavor.endswith('observations'):

@@ -152,14 +152,21 @@ Dir.mktmpdir do |tmp|
     #{script}
     }
   CS
+  # Only the standard Growth build is advertised for co-op. The experimental
+  # HUD is solo-only. Keep the same display name and save identifiers.
+  standard=!adults && !obs
+  details=adults ? 'Adult adoption.' : 'Raise four voiced pets from youth to adulthood.'
+  mode=obs ? 'Experimental solo HUD.' : (standard ? 'Solo and co-op.' : 'Solo test.')
+  description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. #{details} #{mode} Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]
     name=Bunker Companions
     id=fishy.bunkercompanions
-    description=Four voiced companions for the Underdogs DLC. #{adults ? 'Adult adoption.' : 'Young and adult stages.'}#{obs ? ' Experimental solo HUD.' : ''} Designs by ZipZipPipe and 上善无形. Noncommercial fan project.
-    version=v0.4.0
+    description=#{description}
+    version=v0.4.1
     author=fishy
-    tags=pets
+    tags=#{standard ? 'pets,coop,Misc' : 'pets'}
+    coop=required
   META
   # Update only our own named build outputs. Never touch an installation.
   archive="Bunker-Companions-#{flavor}.zip"
