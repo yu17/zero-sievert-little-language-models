@@ -22,7 +22,7 @@ const script = new vm.Script(code)
 const reached = new Set()
 const pet = (id='claude') => ({
   object_index:'obj_pet_wolf', species_id:'bc_'+id, breed:'bc_'+id+'_01',
-  hp:15, state:'idle', state_t:5, says:[], x:4, y:3
+  hp:15, state:'idle', state_t:5, says:[], x:4, y:3, z:0, image_alpha:1
 })
 function game(local=1, id='claude') {
   const handlers = {}
@@ -48,8 +48,16 @@ function game(local=1, id='claude') {
     TraderExists:k=>k==='ud_keeper', bc_nina_stock:(k,n)=>g.stock.push([k,n]),
     InventoryItemCount:k=>g.bag[k]??0, StashItemCount:k=>g.stash[k]??0,
     SpriteLoad:s=>g.sprites.add(s), SpriteGet:s=>{assert(g.sprites.has(s));return s},
-    StringWidth:(s,z)=>s.length*13*z, DrawRectangle:()=>{}, DrawSpriteExt:s=>g.draws.push(s),
-    DrawText:(x,y,s)=>g.draws.push(s), PointDistance:(x,y,a,b)=>Math.hypot(x-a,y-b),
+    view:{x:-316,y:-177,w:640,h:360}, mx:0, my:0, pad:false,
+    CameraGetView:()=>g.view, MouseGuiX:()=>g.mx, MouseGuiY:()=>g.my, GamepadIsActive:()=>g.pad,
+    Min:Math.min, Round:Math.round, Abs:Math.abs, Clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),
+    StringWidth:(s,z)=>s.length*13*z, StringHeight:(s,z)=>28*z,
+    DrawRectangle:()=>g.panels++, DrawSpriteExt:s=>g.draws.push(s),
+    DrawText(x,y,s,color,alpha=1,z=1) {
+      g.texts.push({x,y,s,color,alpha,z})
+      g.draws.push(s)
+    },
+    PointDistance:(x,y,a,b)=>Math.hypot(x-a,y-b),
     PickerIsOpen:()=>!!g.menu,
     PickerOpen(m) { if(g.blocked||g.menu) return false; g.menu=m; return true },
     InteractableAdd(k,x,y,r,label,fn) { g.prompts++; g.prompt={k,x,y,r,label,fn}; return true },
@@ -68,13 +76,22 @@ function game(local=1, id='claude') {
     },
     expect(key) {
       g.draws=[]
+      g.texts=[]
+      g.panels=0
       g.event('draw_gui')
+      const manual=/^(supplies|quiet$|talkative$|last_)/.test(key)
+      assert.equal(g.panels,manual?2:0)
       if (!key) return assert.deepEqual(g.draws,[])
       assert.equal(g.bc_show?.key,key)
-      assert.equal(g.draws[0],g.bc_actor.icon)
-      assert.equal(g.draws[1],g.bc_actor.name)
-      assert.equal(g.draws[2],g.bc_lines[key][g.bc_actor.pos])
+      const text=g.bc_lines[key][g.bc_actor.pos]
+      if (manual) {
+        assert.deepEqual(g.draws.slice(0,3),[g.bc_actor.icon,g.bc_actor.name,text])
+      } else {
+        assert.deepEqual(g.draws,Array(5).fill(text))
+        assert(g.texts.every(t=>t.alpha>0 && t.alpha<=1 && t.x>=0 && t.y>=0))
+      }
       reached.add(key)
+      return g.texts.at(-1)
     },
     exit() { g.event('raid_extracted',g.player,7); g.pets=[pet(id)]; g.enter('hub') }
   }
@@ -114,6 +131,36 @@ test('solo, host and guest use only a unique local mod pet, including at draw ti
       assert(!g.prompt)
     }
   }
+})
+
+test('overhead text tracks the pet and zoom, yields to aim, cursor and native speech, then fades',()=>{
+  const g=game()
+  const p=g.pets[0], view=g.view
+  g.enter('raid')
+  g.view=undefined
+  g.event('weather_changed','sun_1','rain_1')
+  g.tick();g.expect();assert(!g.bc_show)
+  g.view=view;p.image_alpha=0.2;g.tick();g.expect();assert(!g.bc_show)
+  p.image_alpha=1;g.tick()
+  const a=g.expect('rain')
+  assert(Math.abs(a.x+g.StringWidth(a.s,a.z)/2-960)<1 && a.y<486 && a.alpha===1)
+  p.x+=10;p.z=3
+  const b=g.expect('rain')
+  assert.equal(b.x-a.x,30);assert.equal(b.y-a.y,-9)
+  g.view={x:-156,y:-87,w:320,h:180}
+  const c=g.expect('rain')
+  assert.equal(c.x-a.x,60);assert(c.y<b.y)
+  g.mx=c.x+1;g.my=c.y+10;g.expect()
+  g.mx=c.x-38;assert.equal(g.expect('rain').alpha,0.5)
+  g.pad=true;assert.equal(g.expect('rain').alpha,1)
+  g.hud=false;g.expect();g.hud=true
+  p.says=['native'];g.expect();p.says=[]
+  p.x=-160;g.expect();p.x=-156;assert.equal(g.expect('rain').x,8)
+  p.x=14;g.tick(10)
+  const d=g.expect('rain')
+  assert(d.y<c.y && d.alpha<1)
+  g.tick(2);g.expect()
+  g.enter('hub');g.view=undefined;p.x=4;g.choose('quiet');g.expect('quiet')
 })
 
 test('manual answers, inventory counts, private mute, menu failures and speaker swaps',()=>{
@@ -222,6 +269,12 @@ test('host and guest hear opposite sides, pairing one slot and excluding stale r
     assert(!g.bc_rescue)
     g.state='raid';g.event('coop_player_revived',1);g.tick()
     g.expect(g===host?'ally_revived':'revived')
+    g.tick(12);g.event('coop_player_revived',1);g.tick();g.expect()
+    g.event('coop_player_downed',1,-1);g.tick()
+    g.expect(g===host?'ally_down':undefined)
+    g.tick(12);g.event('coop_player_downed',1,-1);g.tick();g.expect()
+    g.event('coop_player_revived',1);g.tick()
+    g.expect(g===host?'ally_revived':'revived')
     g.exit();g.choose('last');g.expect('last_rescue')
   }
   for(const reason of ['left','joined','died','extracted','spectating','timeout']) {
@@ -245,21 +298,54 @@ test('rescue takes precedence over a retry, a delayed pet can return, a swap cle
   g.pets=[pet()];g.tick();g.expect();assert.equal(g.bc_story,'')
 })
 
-test('armor requires the same equipped instance and healing needs two crossings',()=>{
+test('armor warns at 75, rearms at 85 and tolerates inventory view changes and partial repairs',()=>{
   const g=game()
-  for(const swap of ['same','copy','equipped']) {
-    g.enter('raid');g.armor={item:'vest',durability:0}
-    g.event('armor_broken',g.player,'vest');g.tick();g.expect('armor_broken')
-    if(swap==='copy') g.armor={...g.armor}
-    if(swap==='equipped') g.event('equipment_changed',g.player,'armor','vest','vest')
-    g.armor.durability=10
-    g.event('item_repaired','vest',0,10,'kit');g.tick()
-    assert.equal(g.bc_patched,swap==='same')
-    if(swap==='same') {
-      g.expect('armor_repaired')
-      g.exit();g.choose('last');g.expect('last_armor')
-    }
+  const wear=n=>{g.armor.durability=n;g.tick()}
+  const fix=n=>{
+    const old=g.armor.durability
+    g.armor.durability=n
+    g.event('item_repaired','vest',old,n,'kit');g.tick()
   }
+  g.armor={item:'vest',durability:100}
+  g.enter('raid');g.expect()
+  wear(75.1);g.expect()
+  wear(75);g.expect('armor_worn')
+  g.tick(12);wear(69);g.expect()
+  fix(84);g.expect();assert(!g.bc_patched)
+  wear(74);g.expect()
+  g.inv=true;g.armor={...g.armor};g.tick()
+  fix(85);g.expect()
+  g.inv=false;g.armor={...g.armor};g.tick();g.expect('armor_repaired')
+  wear(65);g.expect('armor_worn')
+  g.inv=true;g.armor={...g.armor};fix(90)
+  g.inv=false;g.tick();g.expect('armor_repaired')
+  g.exit();g.choose('last');g.expect('last_armor')
+  g.armor={item:'vest',durability:55}
+  g.enter('raid');g.expect()
+  fix(90);g.expect('armor_repaired')
+})
+
+test('equipping a spare or repairing an unequipped vest cannot finish an armor exchange',()=>{
+  for(const swap of ['copy','armor','armor slot','bag','removed','unconfirmed']) {
+    const g=game()
+    g.armor={item:'vest',durability:80}
+    g.enter('raid')
+    g.armor.durability=73
+    g.tick();g.expect('armor_worn')
+    if(swap==='copy') g.armor={...g.armor}
+    if(swap.startsWith('armor')) g.event('equipment_changed',g.player,swap,'vest','vest')
+    if(swap!=='bag') g.armor.durability=88
+    if(swap==='removed') g.armor=undefined
+    if(swap!=='unconfirmed') g.event('item_repaired','vest',73,88,'kit')
+    g.tick()
+    assert(!g.bc_patched,swap)
+    g.expect(swap==='bag'?'armor_worn':undefined)
+    g.exit();assert.equal(g.bc_story,'')
+  }
+})
+
+test('health exchanges require recovery and a 30 second interval between warnings',()=>{
+  const g=game()
   g.enter('raid')
   const hp=(n,change,event)=>{g.hp=n;g.event('player_'+event,g.player,change,n);g.tick()}
   hp(55,45,'damaged');g.expect()
@@ -267,7 +353,19 @@ test('armor requires the same equipped instance and healing needs two crossings'
   hp(40,5,'healed');g.tick(12);g.expect()
   hp(64,24,'healed');g.expect()
   hp(65,1,'healed');g.expect('player_healed')
-  g.tick(80);hp(30,35,'damaged');hp(75,45,'healed');g.expect()
+  g.tick(80);hp(30,35,'damaged');g.expect();hp(75,45,'healed');g.expect()
+  g.tick(22);hp(35,40,'damaged');g.expect('player_damaged')
+  g.tick(120);hp(55,20,'healed');hp(25,30,'damaged');g.expect()
+  hp(65,40,'healed');g.expect('player_healed')
+  hp(35,30,'damaged');g.expect('player_damaged')
+})
+
+test('a hit crossing both thresholds gives priority to the health warning',()=>{
+  const g=game()
+  g.armor={item:'vest',durability:90}
+  g.enter('raid')
+  g.armor.durability=70;g.hp=34
+  g.event('player_damaged',g.player,66,34);g.tick();g.expect('player_damaged')
 })
 
 test('no initial night or emission, guest weather deduplication and emission priority',()=>{
@@ -284,6 +382,11 @@ test('no initial night or emission, guest weather deduplication and emission pri
     g.tick(81);weather(a,b);g.expect()
   }
   g.hour=21;g.tick();g.expect('night')
+  g.active=true;g.tick();g.expect('emission')
+  g.tick(81);g.expect()
+  g.active=false;g.hour=12;g.tick()
+  g.hour=21;g.tick();g.expect()
+  weather('rad_rain_2','rain_3');g.expect()
   g.active=true;g.tick();g.expect('emission')
   g.enter('raid');g.active=false;g.hour=12;g.tick()
   g.event('weather_changed','sun_1','rain_1')

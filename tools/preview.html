@@ -83,15 +83,16 @@ const tips={
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, tracks=[], variant=0, last=performance.now();
 function samples(){
  const event=el('event').value, extra=event in extraNames;
+ const manual=/^(supplies|last_|quiet$|talkative$)/.test(event);
  names.forEach((key,i)=>{
   const word=extra ? data.context[event][i] : data.words[key][event];
   const values=Array.isArray(word)?word:[word];
   const sample=values[variant%values.length];
-  el(key+'-label').textContent=(extra?'HUD · ':event==='praise'?'Hunter · ':'')+(nativeNames[event]||extraNames[event]);
+  el(key+'-label').textContent=(extra?(manual?'HUD · ':'Overhead · '):event==='praise'?'Hunter · ':'')+(nativeNames[event]||extraNames[event]);
   el(key+'-line').textContent=sample?'“'+sample.replace('[N]','3').replace('[NAME]',data.chars[key].name)+'”':'Cat preset only';
  });
  el('another').disabled=extra || !names.some(key=>Array.isArray(data.words[key][event]) && data.words[key][event].length>1);
- const note=extra?'Private caption on the owner’s screen. The game keeps its regular overhead words.':
+ const note=extra?(manual?'Check-in replies appear in a private portrait panel.':'Only the owner sees this line above the companion. Native speech takes priority.'):
    ['woof','woof_big','yip'].includes(event)?'Each breed is set to 1.0× voice. Expect Ordinary call for all four adults. Dog-like youths often use High call.':'';
  el('legend').textContent=[tips[el('pose').value],note].filter(Boolean).join(' ') || 'Growth includes both ages. Youths stay in the bunker.';
 }

@@ -5,6 +5,10 @@ bc_tick = 0
 bc_prompt = false
 bc_story = ""
 bc_returning = ""
+-- These events have their own incident boundaries. All other automatic
+-- comments use the once-per-room list even if the speaker changes.
+bc_repeat = {player_damaged:true, player_healed:true, armor_worn:true, armor_repaired:true,
+    ally_down:true, ally_revived:true, revived:true, emission:true}
 bc_hide_prompt = func() {
     if ( bc_prompt ) { InteractableRemove("llm_checkin") }
     bc_prompt = false
@@ -24,7 +28,9 @@ bc_forget_pet = func() {
     bc_down = -1
     bc_self_down = 0
     bc_armor = undefined
+    bc_worn = false
     bc_low = false
+    bc_health_dialogue = false
     bc_hp = -1
     bc_attempts = 0
     bc_point = -1
@@ -40,6 +46,7 @@ bc_reset = func(_room) {
     bc_room = _room
     bc_seen = {}
     bc_ready = 0
+    bc_health_ready = 0
     bc_friendly = 0
     bc_weather = ""
     bc_returning = ""
@@ -112,6 +119,44 @@ bc_visible = func() {
     return true
 }
 
+-- Use the same room-to-GUI projection as native pet speech. A manual
+-- check-in stays readable even if the camera moves away from the pet.
+bc_camera = func() {
+    let _v = CameraGetView()
+    if ( _v == undefined ) { return undefined }
+    if ( _v.w <= 0 or _v.h <= 0 or bc_pet.image_alpha < 0.3 ) { return undefined }
+    if ( bc_pet.x < _v.x or bc_pet.x >= _v.x + _v.w ) { return undefined }
+    if ( bc_pet.y < _v.y or bc_pet.y >= _v.y + _v.h ) { return undefined }
+    return _v
+}
+bc_overhead = func() {
+    let _v = bc_camera()
+    if ( _v == undefined ) { return false }
+    let _text = bc_show.text
+    let _w = StringWidth(_text, 0.9)
+    let _h = StringHeight(_text, 0.9)
+    -- Interpolate the rise within each 15-step timer interval. Timing
+    -- and expiry remain on the active-play timer even if frames drop.
+    let _left = bc_show.until_tick - bc_tick - bc_show.part / 15
+    bc_show.part = Min(14, bc_show.part + 1)
+    let _x = Round(Clamp((bc_pet.x - _v.x) * 1920 / _v.w - _w / 2, 8, 1912 - _w))
+    let _y = Round((bc_pet.y - bc_pet.z - 18 - _v.y) * 1080 / _v.h - _h - 24 + _left * 1.5)
+    if ( _y < 4 ) { return false }
+    let _alpha = Clamp(_left / 3, 0, 1)
+    if ( !GamepadIsActive() ) {
+        let _mx = MouseGuiX()
+        let _my = MouseGuiY()
+        let _d = PointDistance(_mx, _my, Clamp(_mx, _x, _x + _w), Clamp(_my, _y, _y + _h))
+        _alpha = _alpha * Clamp((_d - 12) / 52, 0, 1)
+    }
+    if ( _alpha <= 0 ) { return false }
+    DrawText(_x - 2, _y, _text, "#101514", _alpha, 0.9)
+    DrawText(_x + 2, _y, _text, "#101514", _alpha, 0.9)
+    DrawText(_x, _y - 2, _text, "#101514", _alpha, 0.9)
+    DrawText(_x, _y + 2, _text, "#101514", _alpha, 0.9)
+    DrawText(_x, _y, _text, "#FFF3D5", _alpha, 0.9)
+}
+
 -- One replaceable candidate. Ordinary lines respect a 20 s gap. A paired
 -- response, urgent warning or explicit request can pass it, in that order.
 bc_offer = func(_key, _rank, _life) {
@@ -122,6 +167,7 @@ bc_offer = func(_key, _rank, _life) {
         if ( _rank == 0 and bc_tick < bc_ready ) { return false }
         if ( bc_next != undefined ) {
             if ( _rank < bc_next.rank ) { return false }
+            if ( _key == "armor_worn" and bc_next.rank == 2 ) { return false }
         }
     }
     bc_next = {key:_key, rank:_rank, until_tick:bc_tick + _life, detail:""}
@@ -142,6 +188,7 @@ bc_cancel = func(_key) {
 }
 bc_display = func() {
     if ( bc_show != undefined ) {
+        bc_show.part = 0
         if ( bc_tick >= bc_show.until_tick ) { bc_show = undefined }
     }
     if ( bc_next == undefined ) { return false }
@@ -153,15 +200,17 @@ bc_display = func() {
         if ( bc_next.rank <= bc_show.rank ) { return false }
     }
     if ( !bc_visible() ) { return false }
+    if ( bc_next.rank < 4 and bc_camera() == undefined ) { return false }
     bc_show = bc_next
     bc_next = undefined
     let _lines = StructGet(bc_lines, bc_show.key)
     bc_show.text = _lines[bc_actor.pos]
+    bc_show.part = 0
     bc_show.until_tick = bc_tick + 12
     if ( bc_show.rank == 4 ) {
         if ( bc_show.detail != "" ) { bc_show.until_tick = bc_tick + 24 }
     } else {
-        StructSet(bc_seen, bc_show.key, true)
+        if ( !StructExists(bc_repeat, bc_show.key) ) { StructSet(bc_seen, bc_show.key, true) }
         bc_ready = bc_tick + 80
         if ( bc_room == "hub" ) { bc_friendly += 1 }
     }
@@ -170,6 +219,7 @@ EventAssignFunction("draw_gui", func() {
     if ( bc_show == undefined ) { return false }
     if ( !bc_here(bc_room) or !bc_same() ) { return false }
     if ( !bc_awake() or !bc_visible() ) { return false }
+    if ( bc_show.rank < 4 ) { return bc_overhead() }
     let _w = StringWidth(bc_show.text, 1)
     let _bottom = 892
     if ( bc_show.detail != "" ) {
@@ -369,11 +419,12 @@ EventAssignFunction("coop_player_downed", func(_slot, _attacker) {
         bc_silence()
         bc_down = -1
         bc_low = false
+        bc_health_dialogue = false
         if ( bc_same() ) { bc_self_down = bc_tick + 240 }
     } else {
         if ( CoopGetPlayerTeam(_slot) != CoopGetPlayerTeam(CoopGetLocalSlot()) ) { return false }
         if ( !bc_owner("raid") or bc_down != -1 ) { return false }
-        if ( StructExists(bc_seen, "ally_down") ) { return false }
+        bc_cancel("ally_revived")
         bc_down = _slot
         bc_deadline = bc_tick + 240
         bc_offer("ally_down", 2, 12)
@@ -392,7 +443,7 @@ EventAssignFunction("coop_player_revived", func(_slot) {
         if ( CoopGetPlayerTeam(_slot) != CoopGetPlayerTeam(CoopGetLocalSlot()) ) { return false }
         if ( bc_tick >= bc_deadline or !bc_owner("raid") ) { return false }
         bc_rescue = true
-        bc_answer("ally_revived", "ally_down")
+        bc_offer("ally_revived", 1, 24)
     }
 })
 EventAssignFunction("coop_player_left", func(_slot, _reason) { bc_drop_slot(_slot) })
@@ -410,34 +461,66 @@ EventAssignFunction("coop_player_died", func(_slot, _killer) {
     if ( _slot == CoopGetLocalSlot() ) { bc_reset("") }
 })
 
--- Check the equipped item itself, not just its type. A second copy of the
--- same armor in the bag must never complete this pair.
-EventAssignFunction("armor_broken", func(_player, _id) {
-    if ( !bc_owner("raid") ) { return false }
+-- Durability is 0..100. Warn just before the native worn icon (<70).
+-- A partial patch cannot arm another warning until condition reaches 85.
+bc_clear_armor = func() {
     bc_armor = undefined
-    let _a = EquipmentGet("armor")
-    if ( _a != undefined ) {
-        if ( _a.item == _id and _a.durability <= 0 ) { bc_armor = _a }
-    }
-    bc_offer("armor_broken", 2, 12)
-})
+    bc_worn = false
+    bc_cancel("armor_worn")
+    bc_cancel("armor_repaired")
+}
 EventAssignFunction("equipment_changed", func(_player, _slot, _old, _new) {
-    if ( _slot == "armor" ) {
-        bc_armor = undefined
-        bc_cancel("armor_broken")
-        bc_cancel("armor_repaired")
-    }
+    if ( _slot == "armor" or _slot == "armor slot" ) { bc_clear_armor() }
 })
+-- The inventory can hold a different representation of the equipped
+-- item. Only carry the incident across that transition at matching wear.
+bc_same_armor = func(_a, _durability) {
+    if ( bc_armor == undefined ) { return false }
+    if ( _a == bc_armor ) { return true }
+    if ( InventoryIsOpen() == bc_armor_ui ) { return false }
+    return _a.item == bc_armor.item and Abs(_durability - bc_dur) < 0.01
+}
+bc_track_armor = func(_a) {
+    bc_armor = _a
+    bc_dur = _a.durability
+    bc_armor_ui = InventoryIsOpen()
+}
+bc_armor_tick = func() {
+    let _a = EquipmentGet("armor")
+    if ( _a == undefined ) {
+        if ( bc_armor != undefined ) { bc_clear_armor() }
+        return false
+    }
+    if ( !IsNumber(_a.durability) ) {
+        bc_clear_armor()
+        return false
+    }
+    if ( !bc_same_armor(_a, _a.durability) ) {
+        bc_clear_armor()
+        bc_worn = _a.durability <= 75
+    } else if ( !bc_worn and bc_dur > 75 and _a.durability <= 75 ) {
+        bc_worn = true
+        bc_cancel("armor_repaired")
+        bc_offer("armor_worn", 2, 12)
+    } else if ( bc_worn and _a.durability >= 85 ) {
+        bc_worn = false
+        bc_cancel("armor_worn")
+    }
+    bc_track_armor(_a)
+}
 EventAssignFunction("item_repaired", func(_id, _old, _new, _source) {
-    if ( bc_armor == undefined or _old > 0 or _new <= _old ) { return false }
+    if ( !bc_worn or _new <= _old ) { return false }
     if ( !bc_owner("raid") ) { return false }
     let _a = EquipmentGet("armor")
-    if ( _a == undefined or _a != bc_armor ) { return false }
-    if ( _a.item != _id or _a.durability <= 0 ) { return false }
-    bc_armor = undefined
+    if ( _a == undefined ) { return false }
+    if ( _a.item != _id or !IsNumber(_a.durability) ) { return false }
+    if ( !bc_same_armor(_a, _old) or Abs(_a.durability - _new) >= 0.01 ) { return false }
+    bc_track_armor(_a)
+    if ( _new < 85 ) { return false }
+    bc_worn = false
     bc_patched = true
-    bc_cancel("armor_broken")
-    bc_answer("armor_repaired", "armor_broken")
+    bc_cancel("armor_worn")
+    bc_offer("armor_repaired", 1, 24)
 })
 EventAssignFunction("player_damaged", func(_player, _damage, _after) {
     if ( _after <= 0 or _damage <= 0 or !bc_owner("raid") ) { return false }
@@ -447,7 +530,11 @@ EventAssignFunction("player_damaged", func(_player, _damage, _after) {
     if ( _cap <= 0 or bc_low or _before <= _cap * 0.35 or _after > _cap * 0.35 ) { return false }
     bc_low = true
     bc_cancel("player_healed")
-    bc_offer("player_damaged", 2, 12)
+    bc_health_dialogue = false
+    if ( bc_tick >= bc_health_ready ) {
+        bc_health_dialogue = bc_offer("player_damaged", 2, 12)
+        if ( bc_health_dialogue ) { bc_health_ready = bc_tick + 120 }
+    }
 })
 EventAssignFunction("player_healed", func(_player, _amount, _after) {
     if ( bc_room != "raid" or _amount <= 0 ) { return false }
@@ -457,7 +544,8 @@ EventAssignFunction("player_healed", func(_player, _amount, _after) {
     if ( _cap <= 0 or _after < _cap * 0.65 ) { return false }
     bc_low = false
     bc_cancel("player_damaged")
-    bc_answer("player_healed", "player_damaged")
+    if ( bc_health_dialogue ) { bc_offer("player_healed", 1, 24) }
+    bc_health_dialogue = false
 })
 
 -- Only classify known weather IDs. Ignore intensity changes and duplicate
@@ -488,9 +576,7 @@ bc_raid_tick = func() {
     if ( bc_down != -1 ) {
         if ( bc_tick >= bc_deadline ) { bc_drop_slot(bc_down) }
     }
-    if ( bc_armor != undefined ) {
-        if ( EquipmentGet("armor") != bc_armor ) { bc_armor = undefined }
-    }
+    bc_armor_tick()
     let _hour = TimeGetHour()
     let _dark = _hour >= 21 or _hour < 5
     let _active = EmissionIsActive()

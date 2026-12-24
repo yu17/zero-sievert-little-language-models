@@ -2,7 +2,7 @@
 
 Companion research on Steam build 27578822 · Item balance checked on build 27628304 · Mod API 5
 
-**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice the hunter breaking armor or stepping out of an extraction. The most convincing second line remembers the first event. The six items shipped in v0.4.2. The new reactions are in the v0.4.3 development build and await in-game testing.
+**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice worn armor or the hunter stepping out of an extraction. The most convincing second line remembers the first event. The six items shipped in v0.4.2. The new reactions are in the v0.4.3 development build and await in-game testing.
 
 [English and Chinese review](dialogue.html) · [Spreadsheet version](dialogue.csv) · [Published release](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)
 
@@ -56,7 +56,7 @@ The game registers Nina (`ud_keeper`) after mod initialization. The `enter_hub` 
 
 ## Make actions feel connected
 
-The built-in companion dialogue contains **153** English strings. Of these, 133 are pet utterances, eight are spoken by the hunter and twelve are growth/status messages. The [v0.4.3 event handlers](../content/observations.script) add **128** authored English captions, 32 per companion, and eight shared check-in labels. The game still handles regular speech, growth, tricks and sounds. Only the owner sees the new portrait and caption.
+The built-in companion dialogue contains **153** English strings. Of these, 133 are pet utterances, eight are spoken by the hunter and twelve are growth/status messages. The [v0.4.3 event handlers](../content/observations.script) add **128** authored English captions, 32 per companion, and eight shared check-in labels. The game still handles regular speech, growth, tricks and sounds. Only the owner sees automatic remarks above the companion and the portrait panel for check-ins.
 
 | Setting | What to try |
 | --- | --- |

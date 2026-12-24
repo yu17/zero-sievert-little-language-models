@@ -176,8 +176,10 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
     events = re.findall(r'EventAssignFunction\("([^"]+)"',init)
     assert len(set(events)) == len(events) and init.count('TimerCreate(')==1
     assert {'enter_hub','enter_raid','raid_extracted','craft_completed','item_bought','draw_gui',
-            'coop_player_downed','coop_player_revived','armor_broken','item_repaired',
+            'coop_player_downed','coop_player_revived','equipment_changed','item_repaired',
             'player_damaged','player_healed','weather_changed'} <= set(events)
+    assert 'armor_broken' not in events and 'EquipmentGet("armor")' in reactions
+    assert all(call+'(' in reactions for call in ('CameraGetView','MouseGuiX','MouseGuiY','StringHeight'))
     assert 'bc_refresh_nina()' in reactions and 'PickerOpen(' in reactions
     assert 'CoopGetLocalSlot()' in reactions and 'CoopGetPlayerState(' in reactions
     assert 'bc_lines = ' in init and 'bc_ui = ' in init

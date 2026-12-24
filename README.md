@@ -44,7 +44,9 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 
 **v0.4.2 is on Steam Workshop.** Co-op playtesting passed before upload. The release adds six items and shortens each companion’s reach when running, plus Gemini’s reach during her star idle.
 
-**v0.4.3 is in development.** In the bunker, approach your idle companion and choose **Check in**. Ask about supplies or a memorable last raid, or choose **Quiet** to mute extra comments until you select **Talkative** or reload the mod. She can notice a gift from Nina, an interrupted extraction, a rescue or a change of weather. Only the owner sees these captions, including in co-op. The mod uses fixed English lines offline. The first manual check confirmed the picker and Quiet/Talkative controls. The item rebalance and co-op reactions still need live testing.
+**v0.4.3 is in development.** In the bunker, approach your idle companion and choose **Check in**. Ask about supplies or a memorable last raid, or choose **Quiet** to mute extra comments until you select **Talkative** or reload the mod. She can notice a gift from Nina, an interrupted extraction, a rescue or a change of weather. Automatic lines float above your companion and fade near the cursor. Check-in replies keep the portrait panel. Both are visible only to the owner, including in co-op. The mod uses fixed English lines offline. The first manual check confirmed the picker and Quiet/Talkative controls. The item rebalance and co-op reactions still need live testing.
+
+In raids, companions can warn again after a fresh injury, armor damage, a squadmate going down or another emission. Health warnings start at 35% or lower and need recovery to at least 65% before they can repeat, with 30 seconds between warnings. Armor warnings start at 75% or lower and reset at 85%. See [dialogue timing and co-op behavior](design/coop-reactions.md).
 
 The [v0.4.3 workbench recipes](design/kit.html) use cheaper ingredients. One Dog Food and one Tuna Cat Food make two Token Wafers. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
 

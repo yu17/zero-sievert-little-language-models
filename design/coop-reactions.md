@@ -1,6 +1,6 @@
 # Little Language Models · Companion interactions for v0.4.3
 
-**Implemented in the development build · live verification pending** · ZERO Sievert 1.5.2 · Steam build 27578822 · Mod API 5
+**Implemented in the development build · live verification pending** · ZERO Sievert · Steam build 27628304 · Mod API 5
 
 The first time you cancel extraction, Claude observes “A bold interpretation of ‘stay’.” If you restart it, she says “Let’s finish this sentence.” Back in the bunker, ask her about the raid and she answers “Two attempts. One exit. Filed.” A normal save load never earns that line.
 
@@ -14,29 +14,34 @@ All reactions use fixed English lines. The review includes Simplified Chinese dr
 | --- | --- | --- |
 | Bunker | Approach your awake companion and choose **Check in** | A small local picker offers **Supplies**, **Last raid** when available, and **Quiet / Talkative**. Keep normal petting, feeding and training available. |
 | Bunker | Cook Token Wafers, make a treat or buy supplies from Nina | One remark after the menu closes. A matching treat takes priority over a generic purchase. Group a batch into one reaction. |
-| Raid | Armor breaks, then the hunter recovers | Warn once. Recognize the repair only if the equipment checks agree. A heal can earn a different follow-up. |
+| Raid | Armor wears down or the hunter gets hurt | Each incident can earn a warning and its own recovery line. A new incident can trigger another exchange in the same raid. |
 | Raid | Conditions change | React to the first real transition into rain, fog, snow, radioactive rain or night. An emission takes priority. |
 | Raid → bunker | Extraction starts, stops and restarts | Remember one interrupted countdown. A successful extraction can earn one personal callback in the bunker. |
 | Co-op | A teammate goes down, then gets up | Your companion notices the downing. If that teammate gets up, she completes the thought. If you are the one revived, you hear the recovery line instead. |
 
 ### P0 · Local speaker and pacing
 
-One local timer runs every 0.25 seconds of active play. It tracks the real companion, checks the HUD, updates the prompt and decides when to speak. The draw callback checks the speaker again and uses her adult idle portrait as a species icon for both ages. Existing overhead speech takes precedence. The game still controls whether a youth can enter a raid.
+One local timer runs every 0.25 seconds of active play. It tracks the real companion, checks the HUD, updates the prompt and decides when to speak. The draw callback checks the speaker again. Check-in replies use the portrait panel with the species’ adult idle icon for both ages. Automatic reactions appear above the local pet as outlined text that rises slightly and fades over three seconds. Native speech takes precedence. The game still controls whether a youth can enter a raid.
 
-One caption lasts about three seconds. The supply breakdown stays for six. Ordinary comments wait 20 seconds between lines. Each automatic line appears at most once per scene, with a maximum of two friendly remarks per bunker visit. A single pending candidate expires or yields to more important events. Explicit questions, paired replies and urgent alerts can bypass the gap. **Quiet** affects automatic captions on this machine until **Talkative** or mod reload.
+Camera coordinates are converted to the game’s 1920 × 1080 GUI space every draw. A caption fades as the mouse moves within 64 GUI pixels and disappears within 12. Gamepad play ignores the parked mouse. An offscreen or faded pet, insufficient room above her head, aiming, menus or hidden HUD suppress the text. There is no enemy scan or input capture.
+
+- Bunker purchases and crafts share a limit of two remarks per visit, with each line eligible once. Ordinary remarks wait 20 seconds between lines.
+- Check-ins bypass the limits. The supply breakdown lasts six seconds and other replies last three. **Quiet** mutes automatic remarks on this machine until **Talkative** or mod reload.
+- Urgent alerts and paired replies can bypass the ordinary gap. One pending line can expire or give way to a higher priority event. A hit that crosses both health and armor thresholds favors health.
 
 ### P1 · Bunker, extraction and rescue
 
 - The game's own proximity check displays **Check in** within 36 pixels of the idle pet. Selection rechecks the pet and the player. An unavailable picker leaves the native menu alone.
 - Batch purchases and crafts wait at least 0.75 seconds, expire after 30 seconds, and prefer the companion’s themed gift. The two-wafer joke checks the total crafted in the batch.
 - A retry needs a matching point and area. Further crossings suppress the two-attempt story. Only the local successful extraction event can transfer a story. The next bunker gives the companion eight active seconds to reappear.
-- One teammate slot is followed for up to 60 active seconds. An unrelated revive cannot complete that exchange. The owner’s own revival has a separate reply. Only one story is offered on demand, with rescue ahead of retry and repair.
+- One teammate slot is followed for up to 60 active seconds. An unrelated revive cannot complete that exchange. The owner’s own revival has a separate reply. Each new downing can start another exchange in the same raid. Only one story is offered on demand, with rescue ahead of retry and repair.
 
 ### P2 · Health, equipment and conditions
 
-- Crossing from above 35% of maximum health to 35% or below can trigger a warning. Positive healing to at least 65% can earn a reply. Incidental regeneration without that earlier crossing stays quiet.
-- Broken and repaired armor must have matching IDs, the same equipped item reference and a real increase from zero. An equipment change cancels the match. If the engine supplies a copy, the conservative check can skip the reply.
-- Night starts at 21:00 and ends at 05:00. Initial night and emission state are silent. Weather events require known, distinct families and ignore repeated guest reports. Emissions take priority.
+- A hit crossing from above 35% HP to 35% or below can earn a warning. Healing to 65% or higher ends that incident. Allow 30 active seconds between warning triggers. An incident starting inside that cooldown stays silent through recovery.
+- Sample equipped armor every quarter second. Warn on a drop from above 75% to 75% or below. At 85% or higher a new incident becomes possible. Only a confirmed repair of the same worn armor earns a reply and a possible **Last raid** story. Starting with worn gear is silent but a subsequent repair can count. Swapping armor cancels the pair.
+- In Steam build 27628304 the first armor icon appears below 70%, with further tiers below 50% and 35% (controller GUI draw and `ux_hud_wear_tier`). These are icon thresholds. The native `armor_broken` event waits for zero. The mod changes no durability or protection mechanics.
+- Night starts at 21:00 and ends at 05:00. Initial night and emission state are silent. Weather events require known, distinct families and ignore repeated guest reports. Nightfall and each weather family can speak once per raid. Each new emission can speak once and takes priority.
 
 ## Examples from the build
 
@@ -64,7 +69,7 @@ Private reactions can tell two sides of the same story. If a host with Claude re
 | Event evidence | What to remember | What prevents a wrong line |
 | --- | --- | --- |
 | `craft_completed(item_id, quantity)` and `item_bought(item_id, quantity, trader_id)` | Final output, or an actual purchase from `ud_keeper`. Match `bc_token`, `bc_tuna_rice`, `bc_reset_card`, `bc_book`, `bc_tpu` and `bc_return_key`. | Never treat acquiring an item as feeding it. Use the two-wafer joke only for two. Avoid a second reaction from `item_acquired`. Drop stale comments if the player leaves the bunker. |
-| `armor_broken`, `equipment_changed`, `item_repaired`, `EquipmentGet("armor")` | Broken armor type and whether it stayed equipped. ChatGPT might say “Armor's gone. Get behind me!” then “Protection restored. Mostly.” | Require the matching type, a real durability increase and positive equipped durability. Invalidate on swap. Type alone cannot identify one of two identical items. When uncertain, skip the follow-up. |
+| `EquipmentGet("armor")`, `equipment_changed`, `item_repaired` | Track the equipped item and its sampled durability. Claude can say “Your armor has filed a complaint.” then “Complaint resolved. For now.” | Require a real gain, matching item type, and a resulting condition that matches the equipped piece. If opening or closing inventory changes the item reference, require matching prior condition. Discard on swap. |
 | `player_damaged`, `player_healed`, `PlayerGetMaxHP` | A single low-health crossing and later recovery. | Use post-hit HP. Ignore zero HP, routine regeneration ticks and minor changes. No “healed” line when armor alone was fixed. |
 | `weather_changed`, `TimeGetHour()`, `EmissionIsActive()` | Last weather family, night flag and emission flag. | Seed current conditions silently. Guests can receive repeated changes. Group intensities such as `rain_1` to `rain_3`. Confirm payload types on both machines. An unknown type gets no specific forecast. |
 | `extraction_started`, `extraction_cancelled`, `raid_extracted`, `enter_hub` | Whether this local countdown was interrupted and retried. Record the result on successful extraction only. | Opening inventory can cancel extraction. Avoid blaming the player for walking away. Allow one cancellation to answer the start line despite cooldown. Silence repeated crossings. A teammate’s extraction is not yours. |
@@ -77,8 +82,8 @@ Private reactions can tell two sides of the same story. If a host with Claude re
 **Important finding.** In this installation, the bundled VM's `pet_wolf_spawn` creates `obj_pet_wolf` for the local companion. `pet_coop_step` reads that object to send updates. `pet_coop_on_message` creates a separate `obj_pet_puppet` for a teammate's copy. The local object has `species_id`, `breed`, `state` and `hp`. This is an observation about the current game build. Mod API 5 exposes species and breed registration but no documented getter for the active pet, or command to make a particular pet say a line.
 
 1. **Prove the speaker first.** Check `GetInstanceOfObject("obj_pet_wolf")`, `InstanceExists` and the object type on the host and guest. Use the returned object’s index to check uniqueness via `ObjectGetAllInstances`. Reject a missing, ambiguous, downed or unrecognized pet. Never select a puppet, fall back to a teammate or guess from species alone. Recheck before drawing. Test two players with the same breed, a player with no pet, a vanilla pet and an adult left home.
-2. **Use one local caption per player.** Keep the existing native overhead words. Render contextual lines with a small portrait and a single `draw_gui` caption on the owner's screen. Suppress extra text during menus, loading, death, spectating and native speech where detectable. Keep the existing `coop=required` identity and use matching builds. No custom network traffic, game-state changes, chat parsing or API keys.
-3. **Route by event scope.** Crafting, purchases, local damage, armor breakage and extraction already belong to the player receiving the event. Downing and revival reach every machine. Use `CoopGetLocalSlot()` and `CoopGetPlayerState()` to distinguish roles and allow gameplay remarks only in the proper state. Weather needs per-machine deduplication. Use one event dispatcher. The single `enter_hub` dispatcher calls Nina’s stock refresh before handling the previous raid.
+2. **Use one local caption per player.** Keep the existing native overhead words. Use `draw_gui` for both the overhead reactions and the check-in portrait on the owner’s screen. Suppress extra text during menus, loading, death, spectating and native speech where detectable. Keep the existing `coop=required` identity and use matching builds. No custom network traffic, game-state changes, chat parsing or API keys.
+3. **Route by event scope.** Crafting, purchases, local damage, armor repairs and extraction already belong to the player receiving the event. Downing and revival reach every machine. Use `CoopGetLocalSlot()` and `CoopGetPlayerState()` to distinguish roles and allow gameplay remarks only in the proper state. Weather needs per-machine deduplication. Use one event dispatcher. The single `enter_hub` dispatcher calls Nina’s stock refresh before handling the previous raid.
 4. **Check the game-specific details.** The bundled game initializes `says` on the first companion step. The code waits for a positive `state_t` before using that list and also checks bark, howl and trick states. A version change to these fields, the weather payloads or the owner object needs a live check.
 
 ### Other ideas from the earlier review
@@ -88,7 +93,7 @@ Private reactions can tell two sides of the same story. If a host with Claude re
 | Claude counts forks | A good optional **Supplies** joke. Use the actual hunter bag count. Move “Twelve forks. Two people.” out of the random pet-heavy pool if we want that number to be factual. A full companion pack and a full hunter bag are separate. |
 | Sleep and new furniture | Reserve these for a second pass. A completed sleep can produce a rare morning quip, and a confirmed module build can prompt a comment. Loading the bunker proves neither. |
 | Pings and greetings | Favor rescues. A joining guest gets a join event for everyone already present. One generic greeting for each would crowd the screen. If we try pings, react only to a teammate's first ping after a quiet period and ignore its text. |
-| Nicknames and preferences | Show the companion's species name and portrait unless a reliable display name is available. Treat associations are jokes, never evidence of an individual's favorite. |
+| Nicknames and preferences | Show the companion's species name and portrait during check-ins. Treat associations are jokes, never evidence of an individual's favorite. |
 
 ### Next experiments, in order
 
@@ -110,7 +115,8 @@ Run `ruby build.rb`, then `node tools/test_commentary.js` and `python3 tools/tes
 | Craft, buy, swap, sleep, reload | One relevant reaction per action, no duplicate Nina stock, no late line from a previous speaker. A load is never a homecoming. |
 | Two players down in succession, revive one, disconnect the other | Each follow-up matches the right slot. No stale reply on slot reuse, spectator chatter or chat traffic. |
 | Extraction cancelled by inventory or movement, retry, success or death | One pair at most. Only successful local extraction leads to a summary. A teammate can still be in the raid. |
-| Repeated weather changes, continuous healing, two matching armor items | No warning spam, wrong weather, false repairs, or chatter over menus. |
+| Two injuries, two armor repairs, two rescues or two emissions | A fresh incident can speak again. Chip damage, partial heals, spare repairs and duplicate callbacks stay quiet. |
+| Cursor, camera motion, zoom, aiming, native speech | Overhead text follows the pet and fades near the pointer. No extra portrait in raids. The check-in panel remains readable in the bunker. |
 | Rejoin and ordinary co-op regression | Reset pending state. Verify vanilla fetch, training, pet register, trading, native speech, item counts and saves still behave normally. |
 
 ## Evidence
