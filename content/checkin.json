@@ -1,0 +1,10 @@
+{
+  "prompt": ["Check in", "聊两句"],
+  "supplies": ["Supplies", "清点物资"],
+  "last": ["Last raid", "上次出击"],
+  "quiet": ["Quiet", "少说几句"],
+  "talkative": ["Talkative", "多聊几句"],
+  "wafers": ["Token Wafers", "令牌脆饼"],
+  "keys": ["Return Keys", "回车键"],
+  "counts": ["Bag  [B]    /    Stash  [S]", "背包  [B]    /    仓库  [S]"]
+}

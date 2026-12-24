@@ -1,8 +1,8 @@
 # Little Language Models · Food, play and situational dialogue
 
-ZERO Sievert 1.5.2 · Steam build 27578822 · Mod API 5
+Companion research on Steam build 27578822 · Item balance checked on build 27628304 · Mod API 5
 
-**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice the hunter breaking armor or stepping out of an extraction. The most convincing second line remembers the first event. The six items are included in the v0.4.2 candidate. The new dialogue examples below are proposals.
+**Best demo sequence** — Offer DeepSeek a rice ball, watch her flip her basin, then play fetch with Gemini using the Return Key. In a raid, let a companion notice the hunter breaking armor or stepping out of an extraction. The most convincing second line remembers the first event. The six items shipped in v0.4.2. The new reactions are in the v0.4.3 development build and await in-game testing.
 
 [English and Chinese review](dialogue.html) · [Spreadsheet version](dialogue.csv) · [Published release](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)
 
@@ -33,9 +33,9 @@ The three dog-like species and cat-like Gemini inherit behavior through `like`. 
 
 ### Companion items
 
-[View the six items](kit.html) · [PNG sheet](kit.png) · [Item definitions](../content/items.script) · [Pixel grids](../art/pantry.rb)
+[v0.4.3 recipes](kit.html) · [Item balance](item-balance.md) · [v0.4.2 PNG sheet](kit.png) · [Item definitions](../content/items.script) · [Pixel grids](../art/pantry.rb)
 
-All four companions share one **Token Wafer** meal and one **Return Key** fetch toy. The original tennis ball stays available. Character associations are themes, and the game still rolls individual preferences. The standard v0.4.2 build includes these recipes. The English names and descriptions go into the build. The Chinese names below are for review.
+All four companions share one **Token Wafer** meal and one **Return Key** fetch toy. The original tennis ball stays available. Character associations are themes, and the game still rolls individual preferences. The table shows the revised v0.4.3 recipes. The English names and descriptions go into the build. The Chinese names below are for review.
 
 **Buy from Nina or craft immediately.** The mod registers Nina’s stock on bunker entry. Her next regular restock at 07:00 in-game has a base supply of eight Token Wafers, four of each treat and two Return Keys. The trader quantity setting can scale those numbers. Existing saves can retain the previous selection until the next restock. Close trade and sleep across 07:00 before checking both the food and general pages. The six workbench recipes require no module upgrades.
 
@@ -43,61 +43,57 @@ The game registers Nina (`ud_keeper`) after mod initialization. The `enter_hub` 
 
 | Workbench | Item | Recipe | Intended behavior |
 | --- | --- | --- | --- |
-| Food | Token Wafer · 令牌脆饼 | 1 MRE → 2 wafers | Each wafer gives the hunter 20 energy. In a bowl, expect 40 pet hunger before modifiers. A missing bite and crumbs distinguish the T stamp from currency. |
-| Extras | Return Key · 回车键 | Scrap material ×1 + Rags ×1 → 1 key | A rubber keycap with a 190-unit maximum throw. Check that each companion brings the same key back. The tennis ball still has a 220-unit range. |
-| Food | Tuna Rice Ball · 三角饭团 | 1 pet biscuit → 1 rice ball | DeepSeek calls this a snack. She measures meals in basins. |
-| Extras | Limit Reset Card · 额度重置卡 | 1 paper → 1 card | ChatGPT crossed out “Try again in 5 hours” and wrote “Now”. The printed reset is a joke. It has no effect on real accounts or gameplay timers. |
-| Extras | Book · 书 | 1 paper + 1 duct tape → 1 book | Daily nutrition for Claude. |
-| Extras | TPU · 张量处理器 | 1 relay → 1 TPU | Gemini asked for chips. This is what she meant. |
+| Food | Token Wafer · 令牌脆饼 | 1 Dog Food + 1 Tuna Cat Food → 2 Token Wafers | Each wafer restores 4 hunter hunger and costs 3 hydration. The copied Dog Food record supplies 60 pet hunger and 5 fun before preferences. |
+| Extras | Return Key · 回车键 | Scrap material ×1 + Rags ×1 → 1 Return Key | A rubber keycap with a 190-unit maximum throw. Check that each companion brings the same key back. The tennis ball still has a 220-unit range. |
+| Food | Tuna Rice Ball · 三角饭团 | 1 pet biscuit → 1 Tuna Rice Ball | DeepSeek calls this a snack. She measures meals in basins. |
+| Extras | Limit Reset Card · 额度重置卡 | 1 paper + 2 scrap material → 1 Limit Reset Card | ChatGPT crossed out “Try again in 5 hours” and wrote “Now”. The printed reset is a joke. It has no effect on real accounts or gameplay timers. |
+| Extras | Book · 书 | 1 paper + 1 nail → 1 Book | Daily nutrition for Claude. |
+| Extras | TPU · 张量处理器 | 1 Cat Treat → 1 TPU | Gemini asked for chips. This is what she meant. |
 
-**All four treats are edible by design.** Eating the Limit Reset Card, Book or TPU is part of the joke. Keep the eating and training interactions. These three items use material scrap and give the hunter zero energy and no thirst effect. Claude’s book grants no skill points. Gemini’s TPU uses a relay so players can craft it without spending a valuable CPU.
+**All four treats are edible by design.** Eating the Limit Reset Card, Book or TPU is part of the joke. Keep the eating and training interactions. These three items use material scrap, give the hunter zero energy and cost 1, 2 and 3 hydration respectively. Claude’s Book grants no skill points. The Tuna Rice Ball provides 4 hunger at a cost of 3 hydration, like a Pet Biscuit.
 
-**Engine limits.** The wafer uses documented item functions and an observed bowl fallback. The API has no published setter for `pet_toy` or `pet_treat`. The mod uses the tennis ball, biscuit and cat treat as runtime templates through `WeaponCopy`. The documentation only promises weapon copies. Both treat templates include `pet_food` and `consumable` data. After a game update, check that the hunter's overrides apply only to the copies and that each treat can reward a trick. Verify throwing, fetch and same-item return independently.
+**Engine limits.** The wafer copies Dog Food to keep pet nutrition independent of hunter energy. Verify the bowl and both original cans in game. The API has no published setter for `pet_toy` or `pet_treat`. The mod uses Dog Food, the tennis ball, biscuit and cat treat as runtime templates through `WeaponCopy`. The documentation only promises weapon copies. Both treat templates include `pet_food` and `consumable` data. After a game update, check that the hunter's overrides apply only to the copies and that each treat can reward a trick. Verify throwing, fetch and same-item return independently.
 
 ## Make actions feel connected
 
-The standard package contains **153** English strings. Of these, 133 are pet utterances, eight are spoken by the hunter and twelve are growth/status messages. The [separate solo experiment](../content/observations.script) has **28** additional fixed HUD captions. Those cover the hunter getting hit or healing, any weather change, night, emissions, and extraction starting or being cancelled. It runs during raids only. The prototype currently reacts to the first observation of night from 21:00 through 04:59 and heals of at least 5 HP. It shows a caption for about 2.5 seconds, with an eight-second ordinary cooldown and a five-second urgent cooldown. It also has the separate falling-basin portrait on DeepSeek's HP loss.
+The built-in companion dialogue contains **153** English strings. Of these, 133 are pet utterances, eight are spoken by the hunter and twelve are growth/status messages. The [v0.4.3 event handlers](../content/observations.script) add **128** authored English captions, 32 per companion, and eight shared check-in labels. The game still handles regular speech, growth, tricks and sounds. Only the owner sees the new portrait and caption.
 
-**One useful change before writing more captions** — A quick extraction cancellation currently competes with the start line's eight-second cooldown. Let one cancellation replace that specific countdown line, then stop commenting on repeated boundary crossings until the next attempt. Keep emissions and immediate danger above both. An open inventory can also cancel extraction, so the wording should work for either cause.
+| Setting | What to try |
+| --- | --- |
+| Bunker | Stand nearby while your companion is idle. Choose **Check in** for bag and stash counts, a **Last raid** story when available, or **Quiet** and **Talkative**. |
+| Shopping and crafting | Buy a themed treat from Nina or craft a batch. The companion reacts once the menu closes. Making exactly two Token Wafers earns a special line. |
+| Raid | Cancel and retry an extraction at the same point, recover after low health or repair equipped armor. A warning can get a follow-up even during the ordinary cooldown. |
+| Co-op | A squadmate’s recovery can complete the downing exchange. When you get back up, your own companion has a different line. |
+| Return | A confirmed local extraction can carry a rescue, retry or repair story to the next bunker visit. |
 
-| Priority | Moment and evidence | Suggested line or action |
-| --- | --- | --- |
-| 1 · Raid | `extraction_started` → `extraction_cancelled` → restart at the same point | Claude first says “Please stay in the circle.” On cancellation, “A bold interpretation of ‘stay’.” On a successful second attempt, save the response for the bunker. |
-| 1 · Raid | `armor_broken`, followed by `item_repaired` for that armor | ChatGPT warns “Armor's gone. Get behind me!” Later, “Protection restored. Mostly.” Healing alone never implies the armor is fixed. |
-| 1 · Raid | `weather_changed(old,new)`, `EmissionIsActive()`, `TimeGetHour()` | Distinguish fog, snow, ordinary rain and radioactive rain. See below. Start with a generic line for unknown types. |
-| 2 · Bunker | `raid_extracted` followed by `enter_hub` | Remember a cancelled extraction or a close call for one return. “Second time's the charm.” A simple save load also fires `enter_hub`, so only greet a return after confirmed extraction. |
-| 2 · Bunker | `craft_completed`, `sleep_completed`, `base_module_built` and `base_module_upgraded` | DeepSeek counts freshly made portions. “Two wafers! So what's yours?” Gemini volunteers to test a new bed. Mention crafting only when the recipe completes. |
-| 2 · Bunker or raid | `item_acquired`, `InventoryItemCount("fork")`, `StashItemCount` | Claude actually counts the forks. Save “Twelve forks. Two people.” for twelve, or use “Another fork. Are we opening a café?” for a repeat. The current `heavy` line is a joke picked at random when the **pet** is overloaded. Player item counts tell us nothing about her pack. |
-| 3 · Bunker | `InteractableAdd` on a fixed noticeboard in `enter_hub`, then `PickerOpen` | Offer “Last raid”, “Check supplies” and “Quiet today”. Open it only when no other screen is active. `SpeakerAddDialogueAction` only accepts a mod-created speaker, so Nina's existing menu is outside this route. |
-| 3 · Co-op | `coop_ping`, `coop_player_joined`, local equipment and health events | Short acknowledgments on the relevant player's screen. Suppress duplicate weather events and avoid names or chat. Verify the local companion owner first. |
+See [the implementation and acceptance checks](coop-reactions.md) for live test cases and [the new bilingual entries](dialogue.html#new) for the exact wording.
 
 ### Weather that sounds observed
 
-| Signal | Possible English | Possible 简体中文 |
+| Signal | English | 简体中文 draft |
 | --- | --- | --- |
 | DeepSeek · rain starts | “My helmet's a drum now.” | “下雨了，我这盆自带伴奏。” |
 | ChatGPT · radioactive rain | “Radioactive rain. Shelter. No caveats.” | “辐射雨，进屋。这次没‘但是’。” |
 | Claude · fog | “Visibility, two pages at best.” | “能见度？顶多两页纸。” |
 | Gemini · first snow | “Look! The sky's shedding!” | “快看！天空掉毛啦！” |
 
-Group `rain_1…3`, `fog_1…2`, `snow_1…3`, `rad_rain_1…3`, `sun_1`, `cloud_1` and `purple_rain_3` by family. Ignore shifts within a family unless they change the danger. Use the actual emission flag for emissions. Wait for a real transition before naming starting weather. The prototype currently discards both weather arguments. Check their live representation in a solo test before assuming they are string IDs. No need to force weather or reveal unseen targets.
+The dispatcher groups different intensities of rain, fog, snow and radioactive rain. A change back to sun or clouds can earn a general weather line. Unknown weather and purple rain receive no specific forecast. Night and emissions use separate state transitions.
 
 ### Implementation limits
 
-- `PetSpeciesAdd` and `PetBreedAdd` register the native behavior. The public API provides no “speak this text now”, active-pet getter or pet-damage event. Custom captions can use `draw_gui`. The existing prototype reads internal `obj_pet_wolf.species_id` and `hp` and is disabled in co-op. Clear pending lines on death, companion change or a room change unless carrying a confirmed outcome home.
-- Keep instance ownership separate from species. Two friends can bring the same character. A local HUD should stay quiet when ownership is uncertain. The documented weather hook can fire more than once for guests. Use one dispatcher per event per mod.
-- Keep urgent cues short, allow quiet periods and avoid claims about unseen enemies, stash contents or unconfirmed kills. Keep memory in-session initially. All proposed reactions can use fixed lines offline. No LLM request is needed.
-- The Chinese column is a review draft. In this build, native mod words pass through the language lookup. A later localization test can register stable translation keys with `LanguageAddStrings`, verify English fallback, test switching languages and check the HUD separately. Keep `[N]` and `[NAME]` intact and avoid the native pipe separator in translations.
+- The public API lacks an active companion getter. The local object and native speech list are internal details of this game version. Check ownership, speech suppression and the picker on both machines after game updates.
+- DeepSeek’s falling basin stays in the art preview. Actual meal recognition, fetch returns, pings, sleep, new furniture, counting forks and live LLM calls remain future ideas.
+- The Chinese column is a review draft. In this build, native mod words pass through the language lookup. The Book uses a private English descriptor through `LanguageAddStrings` because the built-in alias `book` resolves to `spawn.page.book`. Check Nina’s list, the Extras recipe and the inventory tooltip. Leave other book labels alone. Keep `[N]` and `[NAME]` intact and avoid the native pipe separator in translations.
 
 ## Before a public release
 
-The first solo playtest went well. All six items appeared once each in Nina’s saved stock alongside her original supplies. A Token Wafer also appeared outside the shop in the save. The v0.4.2 standard and Workshop candidates include the same item definitions and artwork.
+The first solo playtest went well. All six items appeared once each in Nina’s saved stock alongside her original supplies. A Token Wafer also appeared outside the shop in the save. The v0.4.2 update passed co-op testing and was uploaded to the Workshop.
 
-For co-op, install one identical item ZIP on host and guest. Confirm both can join, find the items after restock, buy or craft them, see a thrown treat and retrieve the same Return Key. Check inventory counts after a save, reload and reconnect. Verify the subscribed Workshop copy after publication.
+For co-op, the host tests the installed Workshop build and guests use the manual ZIP from the same build. Confirm both can join, find the items after restock, buy or craft them, see a thrown treat and retrieve the same Return Key. Check inventory counts after a save, reload and reconnect. Verify the subscribed Workshop copy after publication.
 
 Test the items in a disposable save. Compare bowl contents and needs before and after one Token Wafer. Check that the hunter can eat another, that the native training menu accepts each themed treat alone and that the regular tennis ball still works. Throw the key beside each awake, rested companion. Check ground art, pickup, return, a full bag, room transitions and reload. Confirm item IDs, quantities and the original throw distance. A “no room” message may use the stock noun. Confirm the vanilla items still work after disabling the study. Then test matched co-op builds.
 
-The experimental solo HUD is separate from the standard build. The feedback examples above are writing candidates and are outside the dialogue inventory.
+The remaining fork joke is listed under **Proposals** in the review. It is excluded from the build.
 
 ## Evidence
 

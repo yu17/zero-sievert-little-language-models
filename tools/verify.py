@@ -1,5 +1,6 @@
 """Read-only smoke test of every package, PNG header, frame and preview source."""
-import argparse
+import csv
+import io
 import base64
 import configparser
 import json
@@ -15,11 +16,6 @@ identity = json.loads((ROOT/'content/identity.json').read_text())
 assert identity['name'] == identity['folder'] == 'Little Language Models'
 assert identity['id'] == 'fishy.littlelanguagemodels'
 stem = identity['name'].replace(' ', '-')
-parser = argparse.ArgumentParser(description=__doc__)
-mode = parser.add_mutually_exclusive_group()
-mode.add_argument('--growth-only', action='store_true', help='Verify the standard Growth package on its own.')
-mode.add_argument('--items', action='store_true', help='Verify the separate playtest copy.')
-args = parser.parse_args()
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
 anims = 'idle run idle2 sleep sniff howl bark sit paw rollover playdead headshake headtilt'.split()
@@ -144,99 +140,118 @@ for actor,atlas in review['atlas'].items():
         motion(frames,actor,stage)
     assert heights[0]>heights[1]
     print(f'{actor}  adult {heights[0]} px / youth {heights[1]} px')
-flavors = ('growth',) if args.growth_only else ('adults','growth','growth-observations')
-for flavor in (('growth-items',) if args.items else flavors):
-    includes_items = flavor in ('growth', 'growth-items')
-    stages=['adult'] if flavor=='adults' else ['adult','youth']
-    with zipfile.ZipFile(ROOT/'dist'/f'{stem}-{flavor}-{version}.zip') as z:
-        assert z.testzip() is None
-        root=identity['folder']+'/'
-        assert all(name.startswith(root) and '..' not in Path(name).parts for name in z.namelist())
-        init=z.read(root+'init.script').decode()
-        meta=z.read(root+'meta.ini').decode()
-        assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
-        assert '[net]' not in meta and 'ModPost' not in init
-        # The unused adult-only v0.3 archive is kept for historical reference.
-        if flavor=='adults' and 'version=v0.3.0' in meta:
-            assert 'SoundLoad(' not in init
-        else:
-            config=configparser.ConfigParser(interpolation=None)
-            config.read_string(meta)
-            mod=config['mod']
-            assert mod['version']==version and mod['id']==identity['id']
-            assert mod['name']==identity['name'] and mod['author']=='fishy'
-            assert init.startswith('-- '+identity['name']+'.')
-            assert mod['coop']=='required' and config.sections()==['mod']
-            assert not {'workshop_id','author_id'}.intersection(mod)
-            assert mod['tags'].split(',')==(['pets','coop','Misc'] if flavor=='growth' else ['pets'])
-            assert all(c['name'] in mod['description'] for c in review['chars'].values())
-            assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
-            assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
-            if includes_items:
-                expected={'init.script','meta.ini','icon.png','CREDITS.md'}
-                expected.update(re.findall(r'file: "([^"]+\.png)"',init))
-                expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
-                expected.update(re.findall(r'"(items/[a-z_]+\.png)"',init))
-                assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
-            if flavor=='growth':
-                assert 'Return Key' in mod['description'] and 'Solo and co-op.' in mod['description']
-                assert 'test' not in mod['description'].lower()
-            voices(z,root,init)
-        assert ('obj_pet_wolf' in init)==flavor.endswith('observations')
-        items = {'bc_token','bc_tuna_rice','bc_reset_card','bc_book','bc_tpu','bc_return_key'}
-        assert all((f'"{item}"' in init)==includes_items for item in items)
-        assert ('TraderAddItem(' in init)==includes_items
-        if includes_items:
-            assert (ROOT/'content/items.script').read_text() in init
-            assert init.count('EventAssignFunction("enter_hub"')==1
-            assert 'EventAssignFunction("enter_hub", func()' in init and 'TraderExists("ud_keeper")' in init
-            assert 'TraderClear(' not in init and 'TraderCreate(' not in init
-            assert init.index('TraderRemoveItem("ud_keeper", _item)') < init.index('TraderAddItem("ud_keeper", _item, _count)')
-            stock=re.findall(r'bc_nina_stock\("([^"]+)", (\d+)\)',init)
-            assert len(stock)==len(items) and {key for key,qty in stock if int(qty)>0}==items
-            assert init.count('bc_treat("')==4 and init.count('"tennis_ball"')==1
-            assert init.count('ItemGrenadeSetThrowMax(')==1
-            assert 'ItemGrenadeSetThrowMax("bc_return_key", 190)' in init
-            assert 'ItemConsumableSetEnergy(_id, 0)' in init and 'ItemConsumableSetThirst(_id, 0)' in init
-            assert 'ItemSetScrap(_id, "material")' in init
-            for key, name, material in [('bc_reset_card','Limit Reset Card','[["paper",1]]'),
-                                        ('bc_book','Book','[["paper",1],["dutch_tape",1]]'),
-                                        ('bc_tpu','TPU','[["relay",1]]')]:
-                declaration=next(row for row in init.splitlines() if f'bc_treat("{key}",' in row)
-                assert f'"{name}"' in declaration and 'CraftingType_Extras, '+material in declaration
-            assert '"bc_book", "pet_biscuit", "Book", "Daily nutrition for Claude."' in init
-            assert '"bc_tpu", "cat_treat", "TPU"' in init
-            assert 'WeaponCopy(_id, _base)' in init and 'ItemSetScrap("bc_token", "food")' in init
-            icons = 'token rice reset book tpu return return_flight'.split()
-            assert {root+'items/'+n+'.png' for n in icons} == {n for n in z.namelist() if '/items/' in n and n.endswith('.png')}
-            for icon in icons:
-                size=9 if icon.endswith('_flight') else 16
-                rel=f'items/{icon}.png'
-                image=z.read(root+rel)
-                assert struct.unpack_from('>IIBB',image,16)==(size,size,8,6)
-                assert init.count(f'"{rel}"')==1
-        if flavor.endswith('observations'):
-            assert z.read(root+'hud/bowl.png')==(ROOT/'design/bowl-adult.png').read_bytes()
-            assert 'SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,' in init
-            assert review['atlas']['deepseek']['adult']['bowl']['frames']==11
-            assert (ROOT/'content/observations.script').read_text() in init
-        assert init.count('PetSpeciesAdd(')==4 and init.count('PetBreedAdd(')==4
-        assert init.rindex('PetSpeciesAdd(')<init.index('PetBreedAdd(')
-        assert init.count('puppy_sprites:')==(4 if 'youth' in stages else 0)
-        assert init.count('(')==init.count(')') and init.count('{')==init.count('}')
-        files=re.findall(r'file: "(.+?)",\s*frames: (\d+),\s*fps: (\d+)',init)
-        count=0
-        assert len(files)==4*len(stages)*len(anims)==sum('/sprites/' in f and f.endswith('.png') for f in z.namelist())
-        for file,n,fps in files:
-            _,actor,age,anim=file[:-4].split('/')
-            assert age in stages and anim in anims
-            spec=review['atlas'][actor][age][anim]
-            assert (int(n),int(fps))==(spec['frames'],spec['fps'])
-            assert z.read(root+file)==base64.b64decode(spec['src'])
-            count+=int(n)
-        assert len(set(x[0] for x in files))==len(files)
-        for row in review['words'].values():
-            for words in row.values():
-                for s in words if isinstance(words,list) else [words]:
-                    assert json.dumps(s) in init
-        print(f'{flavor}  {len(files)} strips / {count} frames  OK')
+stages=['adult','youth']
+with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
+    assert z.testzip() is None
+    root=identity['folder']+'/'
+    assert all(name.startswith(root) and '..' not in Path(name).parts for name in z.namelist())
+    init=z.read(root+'init.script').decode()
+    meta=z.read(root+'meta.ini').decode()
+    assert z.read(root+'icon.png') and z.read(root+'CREDITS.md')
+    assert '[net]' not in meta and 'ModPost' not in init
+    config=configparser.ConfigParser(interpolation=None)
+    config.read_string(meta)
+    mod=config['mod']
+    assert mod['version']==version and mod['id']==identity['id']
+    assert mod['name']==identity['name'] and mod['author']=='fishy'
+    assert init.startswith('-- '+identity['name']+'.')
+    assert mod['coop']=='required' and config.sections()==['mod']
+    assert not {'workshop_id','author_id'}.intersection(mod)
+    assert mod['tags'].split(',')==['pets','coop','Misc']
+    assert all(c['name'] in mod['description'] for c in review['chars'].values())
+    assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
+    assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
+    expected={'init.script','meta.ini','icon.png','CREDITS.md','lang/english.csv'}
+    expected.update(re.findall(r'file: "([^"]+\.png)"',init))
+    expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
+    expected.update(re.findall(r'"(items/[a-z_]+\.png)"',init))
+    assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
+    assert 'Return Key' in mod['description'] and 'Solo and co-op.' in mod['description']
+    assert 'test' not in mod['description'].lower()
+    voices(z,root,init)
+    reactions = (ROOT/'content/observations.script').read_text()
+    assert reactions in init and 'GetInstanceOfObject("obj_pet_wolf")' in reactions
+    assert 'obj_pet_puppet' not in init and 'ObjectGetAllInstances(' in reactions
+    assert not re.search(r'\b(?:ModFetch|Coop(?!IsActive|Get)\w+)\(', reactions)
+    events = re.findall(r'EventAssignFunction\("([^"]+)"',init)
+    assert len(set(events)) == len(events) and init.count('TimerCreate(')==1
+    assert {'enter_hub','enter_raid','raid_extracted','craft_completed','item_bought','draw_gui',
+            'coop_player_downed','coop_player_revived','armor_broken','item_repaired',
+            'player_damaged','player_healed','weather_changed'} <= set(events)
+    assert 'bc_refresh_nina()' in reactions and 'PickerOpen(' in reactions
+    assert 'CoopGetLocalSlot()' in reactions and 'CoopGetPlayerState(' in reactions
+    assert 'bc_lines = ' in init and 'bc_ui = ' in init
+    for key, lines in review['context'].items():
+        assert f'"{key}"' in reactions and f'{key}: {json.dumps(lines)}' in init, key
+    for actor, atlas in review['atlas'].items():
+        n = atlas['adult']['idle']['frames']
+        assert f'SpriteLoad("fishy_bc_face_{actor}", "sprites/{actor}/adult/idle.png", {n},' in init
+    items = {'bc_token','bc_tuna_rice','bc_reset_card','bc_book','bc_tpu','bc_return_key'}
+    assert all(f'"{item}"' in init for item in items)
+    assert 'TraderAddItem(' in init
+    assert (ROOT/'content/items.script').read_text() in init
+    assert init.count('EventAssignFunction("enter_hub"')==1
+    assert 'EventAssignFunction("enter_hub", func()' in init and 'TraderExists("ud_keeper")' in init
+    assert 'TraderClear(' not in init and 'TraderCreate(' not in init
+    assert init.index('TraderRemoveItem("ud_keeper", _item)') < init.index('TraderAddItem("ud_keeper", _item, _count)')
+    stock=re.findall(r'bc_nina_stock\("([^"]+)", (\d+)\)',init)
+    assert len(stock)==len(items) and {key:int(qty) for key,qty in stock} == {
+        'bc_token':8, 'bc_tuna_rice':4, 'bc_reset_card':4, 'bc_book':4, 'bc_tpu':4, 'bc_return_key':2}
+    assert 'WeaponCopy("bc_token", "dog_food")' in init
+    assert 'ItemConsumableCreate("bc_token")' not in init
+    for setter,value in [('ItemSetWeight',0.5),('ItemSetStackLimit',4),('ItemSetPriceValue',130),
+                         ('ItemConsumableSetEnergy',4),('ItemConsumableSetThirst',-3),
+                         ('ItemConsumableSetFatigue',0),('ItemConsumableSetRadiation',0)]:
+        assert f'{setter}("bc_token", {value})' in init, setter
+    assert 'CraftingRecipeCreate(CraftingType_Food, Base_Module_None, 0, [["dog_food",1],["cat_food",1]], ["bc_token",2])' in init
+    assert 'CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["rags",1]], ["bc_return_key",1])' in init
+    assert 'ItemSetPriceValue("bc_return_key", 90)' in init and 'ItemSetWeight("bc_return_key", 0.12)' in init
+    assert init.count('bc_treat("')==4 and init.count('"tennis_ball"')==1
+    assert init.count('ItemGrenadeSetThrowMax(')==1
+    assert 'ItemGrenadeSetThrowMax("bc_return_key", 190)' in init
+    assert 'ItemSetPriceValue(_id, 150)' in init and 'ItemSetWeight(_id, _weight)' in init
+    assert 'ItemConsumableSetEnergy(_id, 0)' in init and 'ItemConsumableSetEnergy(_id, 4)' in init
+    assert 'ItemConsumableSetThirst(_id, _thirst)' in init
+    assert 'ItemSetScrap(_id, "material")' in init
+    for key, name, recipe in [('bc_tuna_rice','Tuna Rice Ball','Food, [["pet_biscuit",1]], 0.05, -3'),
+                              ('bc_reset_card','Limit Reset Card','Extras, [["paper",1],["scrap_material",2]], 0.05, -1'),
+                              ('bc_book','llm.item.book.name','Extras, [["paper",1],["nail",1]], 0.25, -2'),
+                              ('bc_tpu','TPU','Extras, [["cat_treat",1]], 0.05, -3')]:
+        declaration=next(row for row in init.splitlines() if f'bc_treat("{key}",' in row)
+        assert f'"{name}"' in declaration and declaration.endswith('CraftingType_'+recipe+')')
+    assert '"bc_book", "pet_biscuit", "llm.item.book.name", "Daily nutrition for Claude."' in init
+    assert init.index('LanguageAddStrings("english", "lang/english.csv")') < init.index('bc_treat("bc_book"')
+    english=z.read(root+'lang/english.csv')
+    assert english==(ROOT/'content/lang/english.csv').read_bytes()
+    labels=dict((r['Descriptor'],r['Text']) for r in csv.DictReader(io.StringIO(english.decode())))
+    assert labels['llm.item.book.name']=='Book'
+    assert '"bc_tpu", "cat_treat", "TPU"' in init
+    assert 'WeaponCopy(_id, _base)' in init and 'ItemSetScrap("bc_token", "food")' in init
+    icons = 'token rice reset book tpu return return_flight'.split()
+    assert {root+'items/'+n+'.png' for n in icons} == {n for n in z.namelist() if '/items/' in n and n.endswith('.png')}
+    for icon in icons:
+        size=9 if icon.endswith('_flight') else 16
+        rel=f'items/{icon}.png'
+        image=z.read(root+rel)
+        assert struct.unpack_from('>IIBB',image,16)==(size,size,8,6)
+        assert init.count(f'"{rel}"')==1
+    assert init.count('PetSpeciesAdd(')==4 and init.count('PetBreedAdd(')==4
+    assert init.rindex('PetSpeciesAdd(')<init.index('PetBreedAdd(')
+    assert init.count('puppy_sprites:')==(4 if 'youth' in stages else 0)
+    assert init.count('(')==init.count(')') and init.count('{')==init.count('}')
+    files=re.findall(r'file: "(.+?)",\s*frames: (\d+),\s*fps: (\d+)',init)
+    count=0
+    assert len(files)==4*len(stages)*len(anims)==sum('/sprites/' in f and f.endswith('.png') for f in z.namelist())
+    for file,n,fps in files:
+        _,actor,age,anim=file[:-4].split('/')
+        assert age in stages and anim in anims
+        spec=review['atlas'][actor][age][anim]
+        assert (int(n),int(fps))==(spec['frames'],spec['fps'])
+        assert z.read(root+file)==base64.b64decode(spec['src'])
+        count+=int(n)
+    assert len(set(x[0] for x in files))==len(files)
+    for row in review['words'].values():
+        for words in row.values():
+            for s in words if isinstance(words,list) else [words]:
+                assert json.dumps(s) in init
+    print(f'Growth  {len(files)} strips / {count} frames  OK')

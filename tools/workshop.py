@@ -1,11 +1,9 @@
-"""Stage or check a local ZERO Sievert Workshop update. Never install or upload."""
+"""Derive the owner payload from the manual ZIP and check a local Workshop installation."""
 import argparse
 import configparser
 import json
-import os
 from pathlib import Path
 import re
-import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,22 +49,12 @@ def metadata(raw, owner=True):
     return mod, ids
 
 
-def original_owner():
-    # The original author record predates the change to the in-game mod ID.
-    return _parse_metadata(REFERENCE.read_bytes(), owner=True)
-
-
-def read_owner(folder, *, allow_original=False):
-    reference = REFERENCE.read_bytes()
-    original, pinned = _parse_metadata(reference, owner=True)
-    require(not folder.is_symlink(), 'Unexpected linked author folder.')
+def read_owner(folder):
+    # The original record predates the rename. Only its Steam IDs are reused.
+    _, pinned = _parse_metadata(REFERENCE.read_bytes(), owner=True)
+    require(folder.name == MOD and not folder.is_symlink(), f'Expected the installed {MOD} folder.')
     require(not (folder/'meta.ini').is_symlink(), 'Unexpected linked metadata.')
-    raw = (folder/'meta.ini').read_bytes()
-    # Only the verified backup can supply Workshop IDs under a previous mod ID.
-    if allow_original and folder.name == original['name'] and raw == reference:
-        return original, pinned
-    require(folder.name == MOD, f'Expected the verified original or the {MOD} folder.')
-    mod, ids = metadata(raw)
+    mod, ids = metadata((folder/'meta.ini').read_bytes())
     require(ids == pinned, 'Installed Workshop ownership differs from the verified original.')
     return mod, ids
 
@@ -87,6 +75,15 @@ def payload(ids):
     require(script and script in files[MOD+'/init.script'] and icons and
             all(MOD+'/'+icon in files for icon in icons),
             'Item script or artwork is missing or outdated. Rebuild the standard ZIP.')
+    require(files.get(MOD+'/lang/english.csv') == (ROOT/'content/lang/english.csv').read_bytes(),
+            'Missing or outdated English strings.')
+    init = files[MOD+'/init.script'].decode()
+    lines = json.loads((ROOT/'content/context.json').read_text())
+    labels = json.loads((ROOT/'content/checkin.json').read_text())
+    require((ROOT/'content/observations.script').read_text() in init and
+            all(f'{k}: {json.dumps(v)}' in init for k,v in lines.items()) and
+            all(f'{k}: {json.dumps(v[0])}' in init for k,v in labels.items()),
+            'Missing or outdated companion commentary. Rebuild the standard ZIP.')
     # Retain the exact strings the game wrote, including the decimal suffix.
     footer = '[leave blank]\n' + ''.join(f'{k}="{ids[k]}"\n' for k in ('workshop_id', 'author_id'))
     files[key] = files[key].rstrip() + b'\n' + footer.encode()
@@ -94,40 +91,26 @@ def payload(ids):
     return mod, files
 
 
-def run(folder, stage):
-    current, ids = read_owner(folder, allow_original=stage)
+def check(folder):
+    current, ids = read_owner(folder)
     expected, files = payload(ids)
-    if stage:
-        path = PRIVATE / f'update-{ITEM}-{VERSION}.zip'
-        with tempfile.TemporaryDirectory(dir=PRIVATE) as tmp:
-            tmpfile = Path(tmp) / path.name
-            with zipfile.ZipFile(tmpfile, 'x', compression=zipfile.ZIP_DEFLATED) as z:
-                for name, data in files.items():
-                    z.writestr(name, data)
-            with zipfile.ZipFile(tmpfile) as z:
-                require(sorted(z.namelist()) == sorted(files) and
-                        all(z.read(k) == v for k, v in files.items()), 'Staged package differs.')
-            os.replace(tmpfile, path)
-        print(f'Owner update staged only: {path}')
-    else:
-        require(current == expected, 'Installed mod fields or version differ from the current build.')
-        paths = list(folder.rglob('*'))
-        require(not any(p.is_symlink() for p in paths), 'Unexpected link in the upload folder.')
-        installed = {MOD + '/' + p.relative_to(folder).as_posix(): p for p in paths if p.is_file()}
-        require(set(installed) == set(files), 'Unexpected or missing files in the upload folder.')
-        for name, p in installed.items():
-            if name != MOD + '/meta.ini':
-                require(p.read_bytes() == files[name], f'Upload file differs: {name}')
-        print(f'Checked {len(files)} files for {TITLE} {VERSION}. Existing item {ITEM}, owner matches.')
+    require(current == expected, 'Installed mod fields or version differ from the current build.')
+    paths = list(folder.rglob('*'))
+    require(not any(p.is_symlink() for p in paths), 'Unexpected link in the upload folder.')
+    installed = {MOD + '/' + p.relative_to(folder).as_posix(): p for p in paths if p.is_file()}
+    require(set(installed) == set(files), 'Unexpected or missing files in the upload folder.')
+    for name, p in installed.items():
+        # The in-game uploader can quote fields and convert the INI to CRLF.
+        if name != MOD + '/meta.ini':
+            require(p.read_bytes() == files[name], f'Upload file differs: {name}')
+    print(f'Checked {len(files)} files for {TITLE} {VERSION}. Existing item {ITEM}, owner matches.')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--stage', type=Path, metavar='AUTHOR_FOLDER')
-    mode.add_argument('--check', type=Path, metavar='AUTHOR_FOLDER')
+    parser.add_argument('--check', required=True, type=Path, metavar='AUTHOR_FOLDER')
     args = parser.parse_args()
     try:
-        run(args.stage or args.check, bool(args.stage))
+        check(args.check)
     except (ValueError, OSError, KeyError, configparser.Error, zipfile.BadZipFile) as exc:
         parser.exit(1, f'STOP. Do not upload. {exc}\n')

@@ -53,7 +53,7 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 <label>Life stage<select id="age"><option value="both">Both ages</option><option value="adult">Adult</option><option value="youth">Youth</option></select></label>
 <label>Zoom<select id="zoom"><option value="auto">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="4">4×</option><option value="6">6×</option></select></label>
 <label>Ground<select id="terrain"><option value="0">Forest</option><option value="1">Bunker</option><option value="2">Snow</option></select></label>
-<label>Line sample<select id="event"><optgroup label="Built-in pet words" id="native"></optgroup><optgroup label="Optional HUD" id="extra"></optgroup></select></label>
+<label>Line sample<select id="event"><optgroup label="Built-in pet words" id="native"></optgroup><optgroup label="Owner-local commentary" id="extra"></optgroup></select></label>
 <button id="another">Next line</button><button id="pause">Pause</button><button id="step">Step frame</button>
 </div>
 <section class="grid" id="grid"></section>
@@ -65,7 +65,7 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 const data=/* DATA */;
 const el=id=>document.getElementById(id);
 const nativeNames={woof:'Ordinary call',woof_big:'Low call',yip:'High call',growl:'Warning',attack:'Attack',yelp:'Pet hurt',howl:'Howl',whine:'Whine',huff:'Huff',hiss:'Hiss',purr:'Purr',dig:'Dig',crunch:'Eating',bleh:'Dislikes food',dizzy:'Dizzy',hunt:'Hunting',hunt_got:'Caught prey',hunt_miss:'Missed prey',heavy:'Pack full',praise:'Player praise',young_days:'Growth timer',young_home:'Stay at home',young_grown:'Grown up'};
-const extraNames={player_damaged:'Player hit',player_healed:'Healing',weather_changed:'Weather',emission:'Emission',night:'Nightfall',extraction_started:'Extraction',extraction_cancelled:'Left extraction'};
+const extraNames=data.triggers;
 for(const [group,labels] of [['native',nativeNames],['extra',extraNames]])for(const [id,name] of Object.entries(labels))el(group).append(new Option(name,id));
 const names=Object.keys(data.chars);
 // The game mirrors the second pass through cells 1–6 and lands on cell 7.
@@ -74,7 +74,7 @@ const gameRoll=()=>el('pose').value==='rollover' && el('roll').value==='game';
 const tips={
  bark:'DeepSeek braces, ChatGPT spreads a wing, Claude points and Gemini springs forward. Greetings and attacks also use this strip.',
  howl:'Greeting and song pose. Each companion performs a different call. For the damage reaction, choose Bowl drop study.',
- bowl:'DeepSeek’s HP loss can trigger the adult portrait in the experimental HUD. The youth drop is a study. Other companions stand still.',
+ bowl:'DeepSeek’s falling basin is an animation study for both ages. Other companions stand still.',
  headshake:'A refused trick. Watch the face turn through center to the left and back while the feet stay planted.',
  headtilt:'A puzzled reaction. The head slides up to two pixels right. In play the final offset is held.',
  rollover:'Roll playback can show either the 20-step trick with a mirrored middle pass or the eight exported cells.',
@@ -91,9 +91,9 @@ function samples(){
   el(key+'-line').textContent=sample?'“'+sample.replace('[N]','3').replace('[NAME]',data.chars[key].name)+'”':'Cat preset only';
  });
  el('another').disabled=extra || !names.some(key=>Array.isArray(data.words[key][event]) && data.words[key][event].length>1);
- const note=extra?'Experimental solo HUD. Finding the active pet still needs an in-game test.':
+ const note=extra?'Private caption on the owner’s screen. The game keeps its regular overhead words.':
    ['woof','woof_big','yip'].includes(event)?'Each breed is set to 1.0× voice. Expect Ordinary call for all four adults. Dog-like youths often use High call.':'';
- el('legend').textContent=[tips[el('pose').value],note].filter(Boolean).join(' ') || 'Growth includes both ages. Youths stay in the bunker. The adults package skips the growth period.';
+ el('legend').textContent=[tips[el('pose').value],note].filter(Boolean).join(' ') || 'Growth includes both ages. Youths stay in the bunker.';
 }
 function resize(){
  for(const t of tracks){

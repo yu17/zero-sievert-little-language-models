@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Little Language Models · Dialogue review / 台词校对</title>
+<title>Little Language Models · Text review / 文本校对</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f3eb;color:#1b302b}main,header>div,.bar>div{max-width:1230px;margin:auto;padding:0 24px}
 header{background:#172e2a;color:#f9f5e9;padding:26px 0 22px;border-bottom:4px solid #dda555}
@@ -26,49 +26,85 @@ tr.group td{border-top:2px solid #abbcaf}.sub{font-weight:700;font-size:11px;let
 @media(max-width:730px){main,header>div,.bar>div{padding-inline:14px}.bar{position:static}input{flex-basis:100%}select{flex:1}h2{gap:5px;font-size:18px;padding-inline:2px 12px}h2 small{display:none}
 table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px;border-bottom:1px solid #bdc6bb}td,tr.group td{padding:3px 0;border:none}td small{display:inline;margin-left:8px}td:first-child{color:#305a4c}}
 @media print{.bar{display:none}header,h2,th{background:white;color:#16221b}.kicker,header p{color:#333}td,th{padding:6px}tr{break-inside:avoid}h2{break-after:avoid}section+section{break-before:page}}
+header>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#kit{display:flex;flex-wrap:wrap;max-width:240px;justify-content:flex-end;gap:8px}
+#kit img{width:48px;image-rendering:pixelated}
+.revised{display:inline-block;margin-left:7px;background:#ffe7ae;color:#714409;font:700 10px system-ui;padding:1px 5px;border-radius:4px}
+.item{float:left;margin-right:12px;width:40px;image-rendering:pixelated}
+.itemRow td{background:#fcf6e7}
+#quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+#quick button{padding:6px 13px;min-height:34px;border-radius:18px}
+#quick button[aria-pressed=true]{background:#245245;color:#fff}
+#quick button:hover{border-color:#152f28}
+tr{scroll-margin-top:90px}
+@media(max-width:730px){#kit{display:none}.bar>div{gap:6px}#count{margin-left:auto}#actor,#bank{flex:1 1 45%}td small{display:block;margin:0}.item{width:32px}.itemRow{background:#fcf6e7}tr.hud{background:#eaf2f4}}
+@media print{#quick{display:none}}
 </style>
-<header><div><div class="kicker">ZERO SIEVERT　 /　 LITTLE LANGUAGE MODELS</div>
-<h1>Dialogue review　<span lang="zh-Hans">台词校对</span></h1>
-<p>153 standard lines · 28 experimental solo captions · Simplified Chinese and English edits are drafts.</p>
-</div></header>
+<header><div><div><div class="kicker">ZERO SIEVERT　 /　 LITTLE LANGUAGE MODELS　 <span id="version"></span></div>
+<h1>Text review　<span lang="zh-Hans">文本校对</span></h1>
+<p id="summary"></p></div><div id="kit" aria-hidden="true"></div></div></header>
 <div class="bar"><div>
 <select id="actor" aria-label="Companion"><option value="">All companions</option></select>
-<select id="bank" aria-label="Source or speaker"><option value="">All lines</option><option>Standard</option><option>Solo HUD</option><option>Hunter</option><option>Status</option><option value="edits">English edits</option></select>
-<input id="query" type="search" aria-label="Search dialogue" placeholder="Search text, trigger or ID · 搜索台词">
+<select id="bank" aria-label="Source or speaker"><option value="">All text</option></select>
+<input id="query" type="search" aria-label="Search all text" placeholder="Search English, 中文, trigger or ID">
 <button id="reset">Reset</button><span id="count" aria-live="polite"></span>
-<a class="link" href="dialogue.csv" download>Save CSV ↓</a>
+<a class="link" href="dialogue.csv" download="dialogue.csv">Save CSV ↓</a>
 </div></div>
-<main><p class="intro">Each row has a stable reference for feedback. <b>Hunter</b> means the player is speaking. <b>Status</b> belongs to the game UI. <b>Solo HUD</b> rows are experimental and shaded blue. <code>[N]</code> is days left and <code>[NAME]</code> is the saved name. Try <code>yelp</code> for pet damage or <code>player_damaged</code> for hunter damage. The CSV includes every row.</p>
-<div id="list"></div></main>
+<main><p class="intro">Use the ID under each trigger to flag a line. <b>Hunter</b> is the player, <b>Status</b> is a game message. <code>[N]</code> is days left and <code>[NAME]</code> is the saved name. Eating reactions can play with any food. Commentary appears only on the owner’s screen. Check-in lists the menu and count labels. <code>[B]</code> and <code>[S]</code> count items in the bag and stash. Preview notes and proposals stay outside the build. Chinese translations and suggested English edits are for review only.</p>
+<div id="quick" aria-label="Quick filters"></div><div id="list"></div></main>
 <script>
 const data=/* DATA */;
 const el=id=>document.getElementById(id)
 const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
+function icon(key,cls){
+ const img=node('img','',cls);img.src='data:image/png;base64,'+data.icons[key];img.alt='';return img
+}
+for(const key in data.icons)el('kit').append(icon(key))
 for(const name in data.portraits)el('actor').add(new Option(name,name))
+const matches=(r,k)=>!k||r[2]===k||r[3]===k||(k==='installed'&&['Standard','Items','Interface','Diagnostics','Commentary','Check-in'].includes(r[2]))||(k==='new'&&['Commentary','Check-in'].includes(r[2]))||(k==='edits'&&r[7])||(k==='food'&&r[8])||(k==='changed'&&r[9])
+const count=k=>data.rows.filter(r=>matches(r,k)).length
+el('version').textContent=data.version
+el('summary').textContent=count('Standard')+' standard lines · '+count('Commentary')+' local lines · '+count('Items')+' item labels and tooltips · '+data.rows.length+' bilingual entries'
+const filters=[['changed','Revised since '+data.baseline],['food','Food & fetch'],['Items','Items'],['installed','Packaged text'],['Standard','Standard lines'],['Interface','Interface'],['new','New in v0.4.3'],['Commentary','Commentary'],['Check-in','Check-in'],['Proposals','Proposals'],['Preview','Preview'],['Diagnostics','Diagnostics'],['Hunter','Hunter'],['Status','Status'],['edits','English edits']]
+for(const [k,label] of filters){
+ if(!count(k))continue
+ el('bank').add(new Option(label,k))
+ if(['new','Commentary','Check-in','changed','food','Items'].includes(k)){
+   const b=node('button',label+' · '+count(k));b.dataset.key=k
+   b.onclick=()=>{el('bank').value=el('bank').value===k?'':k;render()}
+   el('quick').append(b)
+ }
+}
 function render(){
  const list=el('list'),query=el('query').value.toLowerCase().trim(),who=el('actor').value,bank=el('bank').value
  list.replaceChildren()
- const rows=data.rows.filter(r=>(!who||r[1]===who)&&(!bank||r[2]===bank||r[3]===bank||(bank==='edits'&&r[7]))&&r.join(' ').toLowerCase().includes(query))
+ for(const b of el('quick').children)b.setAttribute('aria-pressed',String(b.dataset.key===bank))
+ const rows=data.rows.filter(r=>(!who||r[1]===who)&&matches(r,bank)&&r.slice(0,8).join(' ').toLowerCase().includes(query))
  el('count').textContent=rows.length+' / '+data.rows.length
  if(!rows.length)list.append(node('p','No matching lines. Try another word or reset the filters.'))
  for(const [name,[img,frames,color,alias]] of Object.entries(data.portraits)){
    const group=rows.filter(r=>r[1]===name)
    if(!group.length)continue
    const section=node('section'),h=node('h2'),portrait=node('span','','portrait')
-   portrait.style.backgroundImage='url(data:image/png;base64,'+img+')'
+   if(img)portrait.style.backgroundImage='url(data:image/png;base64,'+img+')'
    portrait.style.backgroundSize=(frames*102)+'px 51px'
    h.style.borderLeft='5px solid '+color
-   h.append(portrait,node('span',name),node('small',alias),node('span',group.length+' lines'))
+   if(img)h.append(portrait)
+   h.append(node('span',name),node('small',alias),node('span',group.length+' entries'))
    const table=node('table'),head=table.createTHead().insertRow(),body=table.createTBody()
    for(const label of ['Trigger / ID','English · current','简体中文 · 草案'])head.append(node('th',label))
    let previous=''
-   for(const [id,actor,source,role,event,en,zh,edit] of group){
+   for(const [id,actor,source,role,event,en,zh,edit,,revised] of group){
      const tr=body.insertRow(),key=tr.insertCell(),line=tr.insertCell(),cn=tr.insertCell()
-     if(source==='Solo HUD')tr.classList.add('hud')
-     const sub=source==='Solo HUD'?source:role
+     if(['Commentary','Check-in'].includes(source))tr.classList.add('hud')
+     const sub=['Standard','Items'].includes(source)?role:source
+     if(source==='Items'){tr.classList.add('itemRow');key.append(icon(id.split('.')[1],'item'))}
+     tr.id=id
      if(previous!==sub){tr.classList.add('group');key.append(node('div',sub.toUpperCase(),'sub'))}
      previous=sub
-     key.append(document.createTextNode(event),node('small',id))
+     key.append(document.createTextNode(event))
+     if(revised)key.append(node('span','REVISED','revised'))
+     key.append(node('small',id))
      line.textContent=en
      if(edit){const d=node('div','','edit');d.append(node('b','TRY　'),document.createTextNode(edit));line.append(d)}
      cn.lang='zh-Hans';cn.textContent=zh
@@ -77,6 +113,8 @@ function render(){
  }
 }
 for(const id of ['actor','bank','query'])el(id).addEventListener('input',render)
+const initial=location.hash.slice(1)
+if(filters.some(([key])=>key===initial))el('bank').value=initial
 el('reset').onclick=()=>{for(const id of ['actor','bank','query'])el(id).value='';render()}
 render()
 </script>

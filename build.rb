@@ -8,28 +8,23 @@ require_relative 'art/youth'
 require_relative 'art/motion'
 require_relative 'art/items'
 Dir.chdir(__dir__)
-update=ARGV.first=='--workshop-update' && ARGV.size==2 && !ARGV.last.start_with?('--')
-playtest=ARGV==['--items']
-abort 'Usage: ruby build.rb [--adults] [--observations] | --items | --workshop-update AUTHOR_MOD_FOLDER' unless update || playtest || (ARGV-%w[--adults --observations]).empty?
+abort 'Usage: ruby build.rb' unless ARGV.empty?
 version=File.read('VERSION').strip
 abort 'Invalid VERSION' unless /\Av\d+\.\d+\.\d+\z/.match?(version)
-adults=ARGV.include?('--adults')
-obs=ARGV.include?('--observations')
-# All variants share the same folder, menu title and co-op ID.
+# Use the same payload for manual installs, local tests and Workshop updates.
 identity=JSON.parse(File.read('content/identity.json'))
 dir=identity.fetch('folder')
 title=identity.fetch('name')
 abort 'Expected the mod title as the archive folder' unless dir==title
 abort 'Unexpected mod ID' unless identity.fetch('id')=='fishy.littlelanguagemodels'
 abort 'Invalid title' unless /\A[A-Za-z0-9 ]+\z/.match?(title)
-flavor=adults ? 'adults' : 'growth'
-flavor+='-observations' if obs
-flavor+='-items' if playtest
-standard=flavor=='growth'
 chars=JSON.parse(File.read('content/characters.json'))
 voices=JSON.parse(File.read('content/voices.json'))
 words=JSON.parse(File.read('content/words.json'))
 context=JSON.parse(File.read('content/context.json'))
+triggers=JSON.parse(File.read('content/triggers.json'))
+checkin=JSON.parse(File.read('content/checkin.json')).transform_values(&:first)
+raise 'Missing caption labels' unless triggers.keys==context.keys
 keys=%w[woof woof_big yip growl attack yelp howl whine huff dig crunch bleh dizzy hunt hunt_got hunt_miss heavy praise young_days young_grown young_home]
 raise 'Roster mismatch' unless chars.keys==ADULT.keys && chars.keys==YOUTH.keys && chars.keys==words.keys
 raise 'Context rows do not match roster' unless context.values.all?{|v| v.size==chars.size && v.none?(&:empty?)}
@@ -97,7 +92,7 @@ def thumbnail(path,frame)
     frame[i][[px,py]] || %w[647663 4e575b 4e575b 647663][i]
   end
 end
-data={chars:chars, words:words, context:context, atlas:{}}
+data={chars:chars, words:words, context:context, triggers:triggers, atlas:{}}
 preview=[[],[]]
 count=0
 scripts=[[],[]]
@@ -130,7 +125,7 @@ Dir.mktmpdir do |tmp|
         raise "empty #{action}" if frames.any?(&:empty?)
         relative="sprites/#{name}/#{stage}/#{action}.png"
         study=action=='bowl'
-        packed=(!adults || age==0) && !study
+        packed=!study
         full=if study
                "design/bowl-#{stage}.png"
              else
@@ -150,19 +145,21 @@ Dir.mktmpdir do |tmp|
   thumbnail(File.join(dest,'icon.png'),preview.first)
   FileUtils.cp('content/CREDITS.md',dest)
   script=scripts.flatten.join("\n")
-  # The HUD experiment has its own enter_hub callback. Keep it separate.
-  if standard || playtest
-    item_script=File.read('content/items.script')
-    Items.write(dest,item_script)
-    script+="\n"+item_script
+  item_script=File.read('content/items.script')
+  Items.write(dest,item_script)
+  FileUtils.cp_r('content/lang',dest)
+  script+="\n"+item_script
+  # Reuse the first frame of each existing idle strip for the local HUD.
+  treats={'deepseek'=>'bc_tuna_rice','gpt'=>'bc_reset_card','claude'=>'bc_book','gemini'=>'bc_tpu'}
+  roster={}
+  chars.each_with_index do |(key,c),i|
+    icon="fishy_bc_face_#{key}"
+    frames=data[:atlas][key]['adult']['idle'][:frames]
+    script+=%Q{\nSpriteLoad("#{icon}", "sprites/#{key}/adult/idle.png", #{frames}, false, 17, 8)\n}
+    roster["bc_#{key}"]={pos:i,breed:"bc_#{key}_01",name:c['name'],color:c['color'],icon:icon,treat:treats.fetch(key)}
   end
-  if obs
-    FileUtils.mkdir_p(File.join(dest,'hud'))
-    FileUtils.cp('design/bowl-adult.png',File.join(dest,'hud/bowl.png'))
-    lookup=chars.keys.each_with_index.map{|key,i|["bc_#{key}",i]}.to_h
-    script+="\nbc_index = #{source(lookup)}\nbc_names = #{source(chars.values.map{|c| c['name']})}\nbc_lines = #{source(context)}\n"
-    script+=File.read('content/observations.script')
-  end
+  script+="bc_roster = #{source(roster)}\nbc_lines = #{source(context)}\nbc_ui = #{source(checkin)}\n"
+  script+=File.read('content/observations.script')
   File.write(File.join(dest,'init.script'),<<~CS)
     -- #{title}. Generated from content/, art/ and design/voices/ by build.rb.
     if ( ModApiGetVersion() < 5 ) {
@@ -171,13 +168,7 @@ Dir.mktmpdir do |tmp|
     #{script}
     }
   CS
-  # Only the standard Growth build is advertised for co-op. The experimental
-  # HUD is solo-only.
-  details=adults ? 'Adult adoption.' : 'Raise four voiced pets from youth to adulthood.'
-  mode=obs ? 'Experimental solo HUD.' : (standard ? 'Solo and co-op.' : 'Solo test.')
-  mode='Food and fetch playtest.' if playtest
-  details='Raise them, buy or craft six items and play fetch with a Return Key.' if standard
-  description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. #{details} #{mode} Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
+  description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. Raise them, buy or craft six items and play fetch with a Return Key. Solo and co-op. Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]
     name=#{title}
@@ -185,19 +176,15 @@ Dir.mktmpdir do |tmp|
     description=#{description}
     version=#{version}
     author=fishy
-    tags=#{standard ? 'pets,coop,Misc' : 'pets'}
+    tags=pets,coop,Misc
     coop=required
   META
   # Keep the original v0.4.1 download intact. New packages are versioned.
-  archive="#{title.tr(' ','-')}-#{flavor}-#{version}.zip"
+  archive="#{title.tr(' ','-')}-growth-#{version}.zip"
   raise 'zip failed' unless system('zip','-q','-r',archive,dir,chdir:tmp)
   FileUtils.mv(File.join(tmp,archive),File.join('dist',archive),force:true)
   File.write('Preview.html',File.read('tools/preview.html').sub('/* DATA */'){JSON.generate(data).gsub('</','<\\/')})
 end
-puts "#{flavor}: #{chars.size} species, #{count} frames, #{words.values.flat_map(&:values).flatten.size} built-in lines."
-if update
-  abort 'Update verification failed' unless system('python3','tools/verify.py','--growth-only')
-  abort 'No Workshop update staged' unless system('python3','tools/workshop.py','--stage',ARGV.last)
-else
-  puts 'Manual build only. Use --workshop-update with the original author folder before publishing.'
-end
+puts "Growth #{version}: #{chars.size} species, #{count} frames, #{words.values.flat_map(&:values).flatten.size} built-in lines."
+abort 'Package verification failed' unless system('python3','tools/verify.py')
+abort 'Text review export failed' unless system('python3','tools/dialogue_review.py')

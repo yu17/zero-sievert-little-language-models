@@ -1,128 +1,562 @@
--- Experimental solo HUD. This is only included with --observations.
--- obj_pet_wolf, species_id and hp are internal names. No changes to the pet.
-SpriteLoad("bc_bowl_portrait","hud/bowl.png",11,false,17,8)
-bc_bowl = SpriteGet("bc_bowl_portrait")
-bc_watched = -1
-bc_hp = -1
-bc_frame = -1
-bc_text = ""
-bc_ttl = 0
-bc_wait = 0
-bc_urgent = 0
-bc_rank = 0
-bc_emission = false
-bc_night = false
-bc_last = ""
-bc_owner = -1
-bc_reset = func() {
-    bc_watched = -1
+-- Local presentation only. No puppet lookup, state writes to pets, or network messages.
+-- The timer counts quarter seconds of active play. Event handlers never draw.
+bc_quiet = false
+bc_tick = 0
+bc_prompt = false
+bc_story = ""
+bc_returning = ""
+bc_hide_prompt = func() {
+    if ( bc_prompt ) { InteractableRemove("llm_checkin") }
+    bc_prompt = false
+}
+bc_silence = func() {
+    bc_next = undefined
+    bc_show = undefined
+}
+bc_forget_pet = func() {
+    bc_hide_prompt()
+    bc_silence()
+    bc_picker = -1
+    bc_seeded = false
+    bc_pet = -1
+    bc_actor = undefined
+    bc_story = ""
+    bc_down = -1
+    bc_self_down = 0
+    bc_armor = undefined
+    bc_low = false
     bc_hp = -1
-    bc_frame = -1
-    bc_text = ""
-    bc_ttl = 0
-    bc_wait = 0
-    bc_urgent = 0
-    bc_rank = 0
-    bc_emission = false
-    bc_night = false
-    bc_last = ""
-    bc_owner = -1
+    bc_attempts = 0
+    bc_point = -1
+    bc_area = -1
+    bc_cancelled = false
+    bc_retry = false
+    bc_rescue = false
+    bc_patched = false
+    bc_batch = undefined
 }
-bc_say = func(_key, _rank) {
-    if ( CoopIsActive() or !GameIsInRaid() ) { return false }
-    if ( _rank == 0 and bc_wait > 0 ) { return false }
-    if ( _rank == 1 and bc_urgent > 0 ) { return false }
-    if ( bc_ttl > 0 and _rank <= bc_rank ) { return false }
-    if ( _key == bc_last and bc_wait > 0 ) { return false }
-    let _pet = GetInstanceOfObject("obj_pet_wolf")
-    if ( !InstanceExists(_pet) ) { return false }
-    let _id = _pet.species_id
-    if ( !IsString(_id) ) { return false }
-    if ( !StructExists(bc_index, _id) ) { return false }
-    let _slot = StructGet(bc_index, _id)
-    let _lines = StructGet(bc_lines, _key)
-    bc_text = bc_names[_slot] + "  /  " + _lines[_slot]
-    bc_owner = _pet
-    bc_last = _key
-    bc_rank = _rank
-    bc_ttl = 10
-    bc_wait = 32
-    if ( _rank > 0 ) { bc_urgent = 20 }
+bc_reset = func(_room) {
+    bc_forget_pet()
+    bc_room = _room
+    bc_seen = {}
+    bc_ready = 0
+    bc_friendly = 0
+    bc_weather = ""
+    bc_returning = ""
 }
-EventAssignFunction("enter_hub",bc_reset)
-EventAssignFunction("enter_raid",bc_reset)
-EventAssignFunction("player_death",bc_reset)
-EventAssignFunction("player_damaged",func(_player,_amount,_hp) {
-    if ( _hp > 0 ) { bc_say("player_damaged",1) }
-})
-EventAssignFunction("player_healed",func(_player,_amount,_hp) {
-    if ( _amount >= 5 ) { bc_say("player_healed",0) }
-})
-EventAssignFunction("weather_changed",func(_old,_new) {
-    bc_say("weather_changed",0)
-})
-EventAssignFunction("extraction_started",func(_player,_point,_area) {
-    bc_say("extraction_started",0)
-})
-EventAssignFunction("extraction_cancelled",func(_player,_point,_area) {
-    bc_say("extraction_cancelled",0)
-})
--- The game only permits adults into a raid. Never compare different pets.
-TimerCreate(0.1,func(_timer) {
-    if ( CoopIsActive() or !GameIsInRaid() ) {
-        bc_watched = -1
-        bc_frame = -1
+bc_reset("")
+
+-- obj_pet_wolf is the owner's real pet on the current build, even on a guest.
+-- The API has no active-companion getter. Never infer ownership from a breed.
+bc_find = func() {
+    let _p = GetInstanceOfObject("obj_pet_wolf")
+    if ( _p == -1 or !InstanceExists(_p) ) { return -1 }
+    if ( ObjectGetName(_p.object_index) != "obj_pet_wolf" ) { return -1 }
+    if ( ArrayLength(ObjectGetAllInstances(_p.object_index)) != 1 ) { return -1 }
+    if ( !IsString(_p.species_id) ) { return -1 }
+    if ( !StructExists(bc_roster, _p.species_id) ) { return -1 }
+    let _who = StructGet(bc_roster, _p.species_id)
+    if ( _p.breed != _who.breed ) { return -1 }
+    return _p
+}
+bc_same = func() {
+    if ( bc_pet == -1 or !InstanceExists(bc_pet) ) { return false }
+    if ( bc_find() != bc_pet ) { return false }
+    return bc_pet.breed == bc_actor.breed
+}
+bc_track = func() {
+    let _p = bc_find()
+    if ( _p == -1 ) {
+        if ( bc_pet != -1 ) { bc_forget_pet() }
         return false
     }
-    let _pet = GetInstanceOfObject("obj_pet_wolf")
-    if ( !InstanceExists(_pet) ) {
-        bc_watched = -1
-        bc_frame = -1
-        return false
+    if ( bc_pet == _p ) {
+        if ( bc_actor.breed == _p.breed ) { return true }
     }
-    if ( _pet.species_id != "bc_deepseek" ) {
-        bc_watched = -1
-        bc_frame = -1
-        return false
+    bc_forget_pet()
+    bc_pet = _p
+    bc_actor = StructGet(bc_roster, _p.species_id)
+    bc_face = SpriteGet(bc_actor.icon)
+    return true
+}
+bc_here = func(_room) {
+    if ( bc_room != _room or !PlayerExists() ) { return false }
+    if ( _room == "raid" and !GameIsInRaid() ) { return false }
+    if ( _room == "hub" and !GameIsInHub() ) { return false }
+    if ( CoopIsActive() ) {
+        if ( CoopGetPlayerState(CoopGetLocalSlot()) != _room ) { return false }
     }
-    let _hp = _pet.hp
-    if ( !IsNumber(_hp) ) {
-        bc_watched = -1
-        bc_frame = -1
-        return false
+    return PlayerGetHP() > 0
+}
+bc_awake = func() {
+    if ( !IsNumber(bc_pet.hp) ) { return false }
+    if ( bc_pet.hp <= 0 or bc_pet.state == "downed" ) { return false }
+    if ( bc_pet.state == "sleep" or bc_pet.state == "go_bed" or bc_pet.state == "fire_rest" ) { return false }
+    return true
+}
+bc_owner = func(_room) {
+    if ( !bc_here(_room) ) { return false }
+    if ( !bc_track() ) { return false }
+    return bc_awake()
+}
+bc_visible = func() {
+    if ( InventoryIsOpen() or PickerIsOpen() ) { return false }
+    let _hud = HudGetIconRowEnd()
+    if ( !_hud.visible ) { return false }
+    if ( bc_pet.state == "bark" or bc_pet.state == "howl" or bc_pet.state == "trick" ) { return false }
+    -- The native speech list is initialized on the first pet step, not at creation.
+    if ( bc_pet.state_t <= 0 ) { return false }
+    if ( IsArray(bc_pet.says) ) {
+        if ( ArrayLength(bc_pet.says) > 0 ) { return false }
     }
-    if ( bc_watched != _pet ) {
-        bc_frame = -1
-    } else {
-        if ( bc_frame >= 0 ) {
-            bc_frame += 1
-            if ( bc_frame >= 11 ) { bc_frame = -1 }
-        } else {
-            if ( _hp < bc_hp ) { bc_frame = 0 }
+    return true
+}
+
+-- One replaceable candidate. Ordinary lines respect a 20 s gap. A paired
+-- response, urgent warning or explicit request can pass it, in that order.
+bc_offer = func(_key, _rank, _life) {
+    if ( !StructExists(bc_lines, _key) ) { return false }
+    if ( _rank < 4 ) {
+        if ( bc_quiet or StructExists(bc_seen, _key) ) { return false }
+        if ( bc_room == "hub" and bc_friendly >= 2 ) { return false }
+        if ( _rank == 0 and bc_tick < bc_ready ) { return false }
+        if ( bc_next != undefined ) {
+            if ( _rank < bc_next.rank ) { return false }
         }
     }
-    bc_hp = _hp
-    bc_watched = _pet
-},true)
-TimerCreate(0.25,func(_timer) {
-    if ( bc_wait > 0 ) { bc_wait -= 1 }
-    if ( bc_urgent > 0 ) { bc_urgent -= 1 }
-    if ( bc_ttl > 0 ) { bc_ttl -= 1 }
-    if ( CoopIsActive() or !GameIsInRaid() ) { return false }
-    let _emission = EmissionIsActive()
-    let _hour = TimeGetHour()
-    let _night = _hour >= 21 or _hour < 5
-    if ( _emission and !bc_emission ) { bc_say("emission",2) }
-    if ( _night and !bc_night and !_emission ) { bc_say("night",0) }
-    bc_night = _night
-    bc_emission = _emission
-},true)
-EventAssignFunction("draw_gui",func() {
-    if ( bc_frame >= 0 and GameIsInRaid() and !CoopIsActive() and InstanceExists(bc_watched) ) {
-        DrawSpriteExt(bc_bowl,bc_frame,960,805,4,4,0,16777215,1)
+    bc_next = {key:_key, rank:_rank, until_tick:bc_tick + _life, detail:""}
+    return true
+}
+bc_answer = func(_key, _first) {
+    let _rank = 0
+    if ( StructExists(bc_seen, _first) ) { _rank = 1 }
+    bc_offer(_key, _rank, 24)
+}
+bc_cancel = func(_key) {
+    if ( bc_next != undefined ) {
+        if ( bc_next.key == _key ) { bc_next = undefined }
     }
-    if ( bc_ttl > 0 and GameIsInRaid() and !CoopIsActive() and InstanceExists(bc_owner) ) {
-        DrawText(961,871,bc_text,"#121210",1,1,fa_center)
-        DrawText(960,870,bc_text,"#FFE5A6",1,1,fa_center)
+    if ( bc_show != undefined ) {
+        if ( bc_show.key == _key ) { bc_show = undefined }
+    }
+}
+bc_display = func() {
+    if ( bc_show != undefined ) {
+        if ( bc_tick >= bc_show.until_tick ) { bc_show = undefined }
+    }
+    if ( bc_next == undefined ) { return false }
+    if ( bc_tick >= bc_next.until_tick ) {
+        bc_next = undefined
+        return false
+    }
+    if ( bc_show != undefined ) {
+        if ( bc_next.rank <= bc_show.rank ) { return false }
+    }
+    if ( !bc_visible() ) { return false }
+    bc_show = bc_next
+    bc_next = undefined
+    let _lines = StructGet(bc_lines, bc_show.key)
+    bc_show.text = _lines[bc_actor.pos]
+    bc_show.until_tick = bc_tick + 12
+    if ( bc_show.rank == 4 ) {
+        if ( bc_show.detail != "" ) { bc_show.until_tick = bc_tick + 24 }
+    } else {
+        StructSet(bc_seen, bc_show.key, true)
+        bc_ready = bc_tick + 80
+        if ( bc_room == "hub" ) { bc_friendly += 1 }
+    }
+}
+EventAssignFunction("draw_gui", func() {
+    if ( bc_show == undefined ) { return false }
+    if ( !bc_here(bc_room) or !bc_same() ) { return false }
+    if ( !bc_awake() or !bc_visible() ) { return false }
+    let _w = StringWidth(bc_show.text, 1)
+    let _bottom = 892
+    if ( bc_show.detail != "" ) {
+        let _detail = StringWidth(bc_show.detail, 0.85)
+        if ( _detail > _w ) { _w = _detail }
+        _bottom += 31
+    }
+    let _x = 960 - (_w + 112) / 2
+    DrawRectangle(_x, 812, 1920 - _x, _bottom, "#121916", 0.88)
+    DrawRectangle(_x, 812, _x + 4, _bottom, bc_actor.color)
+    DrawSpriteExt(bc_face, 0, _x + 44, 852, 4, 4, 0, 16777215, 1)
+    DrawText(_x + 86, 821, bc_actor.name, bc_actor.color, 1, 0.85)
+    DrawText(_x + 86, 850, bc_show.text, "#FFF3D5")
+    if ( bc_show.detail != "" ) { DrawText(_x + 86, 886, bc_show.detail, "#CED6C6", 1, 0.85) }
+})
+
+-- The engine's interaction list handles proximity and the normal pet menu.
+bc_counts = func(_bag, _stash) {
+    let _s = StringReplace(bc_ui.counts, "[B]", String(_bag))
+    return StringReplace(_s, "[S]", String(_stash))
+}
+bc_supplies = func() {
+    let _b = InventoryItemCount("bc_token")
+    let _s = StashItemCount("bc_token")
+    let _key = "supplies"
+    if ( _b == 0 ) {
+        _key = "supplies_stash"
+        if ( _s == 0 ) { _key = "supplies_empty" }
+    }
+    bc_offer(_key, 4, 32)
+    bc_next.detail = bc_ui.wafers + "   " + bc_counts(_b, _s) + "        " + bc_ui.keys + "   " + bc_counts(InventoryItemCount("bc_return_key"), StashItemCount("bc_return_key"))
+}
+bc_near = func(_player) {
+    if ( _player == -1 or !InstanceExists(_player) or !bc_same() ) { return false }
+    if ( !bc_here("hub") or !bc_awake() ) { return false }
+    if ( bc_pet.state != "idle" ) { return false }
+    return PointDistance(bc_pet.x, bc_pet.y, _player.x, _player.y) <= 36
+}
+bc_close = func() {
+    bc_picker = -1
+}
+bc_pick = func(_id, _tab, _coat) {
+    let _player = bc_picker
+    bc_close()
+    if ( !bc_near(_player) ) { return false }
+    bc_silence()
+    bc_batch = undefined
+    if ( _id == "supplies" ) { bc_supplies() }
+    if ( _id == "last" and bc_story != "" ) { bc_offer(bc_story, 4, 32) }
+    if ( _id == "quiet" or _id == "talkative" ) {
+        bc_quiet = _id == "quiet"
+        bc_offer(_id, 4, 32)
+    }
+}
+bc_checkin = func(_id, _player) {
+    if ( !bc_near(_player) or PickerIsOpen() ) { return false }
+    let _mode = "quiet"
+    if ( bc_quiet ) { _mode = "talkative" }
+    let _tiles = [{id:"supplies", name:bc_ui.supplies, sprite:"fishy_bc_token"}]
+    if ( bc_story != "" ) {
+        ArrayPush(_tiles, {id:"last", name:bc_ui.last, sprite:"fishy_bc_book"})
+    }
+    ArrayPush(_tiles, {id:_mode, name:StructGet(bc_ui, _mode), sprite:bc_actor.icon})
+    bc_picker = _player
+    let _ok = PickerOpen({title:bc_actor.name, tiles:_tiles, on_pick:bc_pick, on_close:bc_close})
+    if ( !_ok ) { bc_close() }
+}
+bc_place = func() {
+    if ( bc_pet.state != "idle" ) {
+        bc_hide_prompt()
+        return false
+    }
+    if ( bc_prompt ) {
+        if ( bc_x == bc_pet.x and bc_y == bc_pet.y ) { return true }
+    }
+    bc_x = bc_pet.x
+    bc_y = bc_pet.y
+    bc_prompt = InteractableAdd("llm_checkin", bc_x, bc_y, 36, bc_ui.prompt, bc_checkin)
+}
+
+-- Merge a trade or craft batch before choosing the most personal response.
+bc_purchase = func(_item, _qty, _craft) {
+    if ( bc_quiet or _qty <= 0 or !bc_owner("hub") ) { return false }
+    let _key = ""
+    let _priority = 0
+    if ( _item == "bc_token" ) {
+        _priority = 1
+        _key = "buy_wafer"
+        if ( _craft ) {
+            _key = "craft_wafer"
+            if ( _qty == 2 ) {
+                _priority = 3
+                _key = "craft_pair"
+            }
+        }
+    }
+    if ( _item == "bc_return_key" ) {
+        _priority = 2
+        _key = "get_key"
+    }
+    if ( _item == "bc_tuna_rice" or _item == "bc_reset_card" or _item == "bc_book" or _item == "bc_tpu" ) {
+        _key = "other_treat"
+        if ( _item == bc_actor.treat ) {
+            _priority = 4
+            _key = "buy_treat"
+            if ( _craft ) { _key = "craft_treat" }
+        }
+    }
+    if ( _key == "" ) { return false }
+    let _wafers = 0
+    if ( _craft and _item == "bc_token" ) { _wafers = _qty }
+    if ( bc_batch != undefined ) {
+        _wafers += bc_batch.wafers
+        if ( bc_batch.priority > _priority ) {
+            _key = bc_batch.key
+            _priority = bc_batch.priority
+        }
+    }
+    bc_batch = {key:_key, priority:_priority, at:bc_tick, wafers:_wafers}
+}
+EventAssignFunction("craft_completed", func(_item, _qty) {
+    bc_purchase(_item, _qty, true)
+})
+EventAssignFunction("item_bought", func(_item, _qty, _trader) {
+    if ( _trader == "ud_keeper" ) { bc_purchase(_item, _qty, false) }
+})
+bc_hub_tick = func() {
+    bc_place()
+    if ( bc_batch == undefined ) { return false }
+    let _age = bc_tick - bc_batch.at
+    if ( _age > 120 ) {
+        bc_batch = undefined
+    } else if ( _age >= 3 and bc_visible() ) {
+        if ( bc_batch.key == "craft_pair" and bc_batch.wafers != 2 ) { bc_batch.key = "craft_wafer" }
+        bc_offer(bc_batch.key, 0, 8)
+        bc_batch = undefined
+    }
+}
+
+-- These callbacks are owner-only. Remember the first interrupted countdown,
+-- including inventory cancellations. Never count a teammate's exit as ours.
+EventAssignFunction("extraction_started", func(_player, _point, _area) {
+    if ( !bc_owner("raid") ) { return false }
+    bc_attempts += 1
+    if ( bc_attempts == 1 ) {
+        bc_point = _point
+        bc_area = _area
+        bc_offer("extraction_started", 0, 10)
+    } else {
+        bc_cancel("extraction_cancelled")
+        bc_retry = false
+        if ( bc_attempts == 2 and bc_cancelled and _point == bc_point and _area == bc_area ) {
+            bc_retry = true
+            bc_answer("extraction_retry", "extraction_cancelled")
+        }
     }
 })
+EventAssignFunction("extraction_cancelled", func(_player, _point, _area) {
+    if ( !bc_owner("raid") or bc_attempts == 0 ) { return false }
+    if ( _point != bc_point or _area != bc_area ) { return false }
+    bc_cancel("extraction_started")
+    bc_cancel("extraction_retry")
+    bc_retry = false
+    if ( bc_attempts == 1 and !bc_cancelled ) {
+        bc_cancelled = true
+        bc_answer("extraction_cancelled", "extraction_started")
+    }
+})
+EventAssignFunction("raid_extracted", func(_player, _area) {
+    if ( bc_room != "raid" ) { return false }
+    bc_returning = ""
+    if ( bc_same() ) {
+        let _story = ""
+        if ( bc_patched ) { _story = "last_armor" }
+        if ( bc_retry and _area == bc_area ) { _story = "last_retry" }
+        if ( bc_rescue ) { _story = "last_rescue" }
+        if ( _story != "" and bc_awake() ) {
+            bc_returning = _story
+            bc_return_breed = bc_actor.breed
+        }
+    }
+    bc_room = "exit"
+    bc_forget_pet()
+})
+
+-- Down and revive are broadcast. Follow one specific teammate at a time,
+-- plus the owner's own recovery. Do not claim who performed a rescue.
+bc_drop_slot = func(_slot) {
+    if ( _slot == bc_down ) {
+        bc_down = -1
+        bc_cancel("ally_down")
+    }
+}
+EventAssignFunction("coop_player_downed", func(_slot, _attacker) {
+    if ( !CoopIsActive() or bc_room != "raid" ) { return false }
+    if ( _slot == CoopGetLocalSlot() ) {
+        bc_silence()
+        bc_down = -1
+        bc_low = false
+        if ( bc_same() ) { bc_self_down = bc_tick + 240 }
+    } else {
+        if ( CoopGetPlayerTeam(_slot) != CoopGetPlayerTeam(CoopGetLocalSlot()) ) { return false }
+        if ( !bc_owner("raid") or bc_down != -1 ) { return false }
+        if ( StructExists(bc_seen, "ally_down") ) { return false }
+        bc_down = _slot
+        bc_deadline = bc_tick + 240
+        bc_offer("ally_down", 2, 12)
+    }
+})
+EventAssignFunction("coop_player_revived", func(_slot) {
+    if ( !CoopIsActive() or bc_room != "raid" or !bc_same() ) { return false }
+    if ( _slot == CoopGetLocalSlot() ) {
+        if ( bc_self_down <= bc_tick ) { return false }
+        bc_self_down = 0
+        bc_rescue = true
+        bc_offer("revived", 2, 16)
+    } else {
+        if ( _slot != bc_down ) { return false }
+        bc_drop_slot(_slot)
+        if ( CoopGetPlayerTeam(_slot) != CoopGetPlayerTeam(CoopGetLocalSlot()) ) { return false }
+        if ( bc_tick >= bc_deadline or !bc_owner("raid") ) { return false }
+        bc_rescue = true
+        bc_answer("ally_revived", "ally_down")
+    }
+})
+EventAssignFunction("coop_player_left", func(_slot, _reason) { bc_drop_slot(_slot) })
+EventAssignFunction("coop_player_joined", func(_slot, _name) { bc_drop_slot(_slot) })
+EventAssignFunction("coop_player_extracted", func(_slot, _area) {
+    bc_drop_slot(_slot)
+    if ( _slot == CoopGetLocalSlot() ) { bc_silence() }
+})
+EventAssignFunction("coop_player_spectating", func(_slot) {
+    bc_drop_slot(_slot)
+    if ( _slot == CoopGetLocalSlot() ) { bc_silence() }
+})
+EventAssignFunction("coop_player_died", func(_slot, _killer) {
+    bc_drop_slot(_slot)
+    if ( _slot == CoopGetLocalSlot() ) { bc_reset("") }
+})
+
+-- Check the equipped item itself, not just its type. A second copy of the
+-- same armor in the bag must never complete this pair.
+EventAssignFunction("armor_broken", func(_player, _id) {
+    if ( !bc_owner("raid") ) { return false }
+    bc_armor = undefined
+    let _a = EquipmentGet("armor")
+    if ( _a != undefined ) {
+        if ( _a.item == _id and _a.durability <= 0 ) { bc_armor = _a }
+    }
+    bc_offer("armor_broken", 2, 12)
+})
+EventAssignFunction("equipment_changed", func(_player, _slot, _old, _new) {
+    if ( _slot == "armor" ) {
+        bc_armor = undefined
+        bc_cancel("armor_broken")
+        bc_cancel("armor_repaired")
+    }
+})
+EventAssignFunction("item_repaired", func(_id, _old, _new, _source) {
+    if ( bc_armor == undefined or _old > 0 or _new <= _old ) { return false }
+    if ( !bc_owner("raid") ) { return false }
+    let _a = EquipmentGet("armor")
+    if ( _a == undefined or _a != bc_armor ) { return false }
+    if ( _a.item != _id or _a.durability <= 0 ) { return false }
+    bc_armor = undefined
+    bc_patched = true
+    bc_cancel("armor_broken")
+    bc_answer("armor_repaired", "armor_broken")
+})
+EventAssignFunction("player_damaged", func(_player, _damage, _after) {
+    if ( _after <= 0 or _damage <= 0 or !bc_owner("raid") ) { return false }
+    let _cap = PlayerGetMaxHP()
+    let _before = bc_hp
+    bc_hp = _after
+    if ( _cap <= 0 or bc_low or _before <= _cap * 0.35 or _after > _cap * 0.35 ) { return false }
+    bc_low = true
+    bc_cancel("player_healed")
+    bc_offer("player_damaged", 2, 12)
+})
+EventAssignFunction("player_healed", func(_player, _amount, _after) {
+    if ( bc_room != "raid" or _amount <= 0 ) { return false }
+    bc_hp = _after
+    if ( !bc_low or !bc_owner("raid") ) { return false }
+    let _cap = PlayerGetMaxHP()
+    if ( _cap <= 0 or _after < _cap * 0.65 ) { return false }
+    bc_low = false
+    bc_cancel("player_damaged")
+    bc_answer("player_healed", "player_damaged")
+})
+
+-- Only classify known weather IDs. Ignore intensity changes and duplicate
+-- guest notifications. An emission wins over simultaneous changes.
+bc_families = {rain_1:"rain", rain_2:"rain", rain_3:"rain", fog_1:"fog", fog_2:"fog",
+    snow_1:"snow", snow_2:"snow", snow_3:"snow", rad_rain_1:"rad_rain",
+    rad_rain_2:"rad_rain", rad_rain_3:"rad_rain", sun_1:"weather_changed", cloud_1:"weather_changed"}
+bc_family = func(_id) {
+    if ( !IsString(_id) ) { return "" }
+    if ( !StructExists(bc_families, _id) ) { return "" }
+    return StructGet(bc_families, _id)
+}
+EventAssignFunction("weather_changed", func(_old, _new) {
+    if ( bc_room != "raid" ) { return false }
+    let _from = bc_family(_old)
+    let _to = bc_family(_new)
+    if ( _to == bc_weather ) { return false }
+    bc_cancel(bc_weather)
+    bc_weather = _to
+    if ( !bc_seeded or _from == "" or _to == "" or _from == _to ) { return false }
+    if ( !bc_owner("raid") or EmissionIsActive() ) { return false }
+    let _rank = 0
+    if ( _to == "rad_rain" ) { _rank = 2 }
+    bc_offer(_to, _rank, 16)
+})
+bc_raid_tick = func() {
+    bc_hp = PlayerGetHP()
+    if ( bc_down != -1 ) {
+        if ( bc_tick >= bc_deadline ) { bc_drop_slot(bc_down) }
+    }
+    if ( bc_armor != undefined ) {
+        if ( EquipmentGet("armor") != bc_armor ) { bc_armor = undefined }
+    }
+    let _hour = TimeGetHour()
+    let _dark = _hour >= 21 or _hour < 5
+    let _active = EmissionIsActive()
+    if ( bc_seeded ) {
+        if ( _active and !bc_emission ) {
+            bc_cancel(bc_weather)
+            bc_offer("emission", 3, 16)
+        }
+        if ( !_active and bc_emission ) { bc_cancel("emission") }
+        if ( _dark and !bc_night and !_active ) { bc_offer("night", 0, 12) }
+        if ( !_dark and bc_night ) { bc_cancel("night") }
+    }
+    bc_seeded = true
+    bc_emission = _active
+    bc_night = _dark
+}
+
+-- One dispatcher per event. Keep Nina's existing stock behavior independent
+-- of whether there is a companion in the room.
+EventAssignFunction("enter_hub", func() {
+    bc_refresh_nina()
+    let _story = ""
+    if ( bc_room == "exit" ) { _story = bc_returning }
+    bc_reset("hub")
+    bc_returning = _story
+    bc_grace = bc_tick + 32
+})
+EventAssignFunction("enter_raid", func() { bc_reset("raid") })
+EventAssignFunction("player_death", func() { bc_reset("") })
+EventAssignFunction("mod_unload", func() { bc_reset("") })
+EventAssignFunction("coop_session_started", func(_host) { bc_reset(bc_room) })
+EventAssignFunction("coop_session_ended", func(_status) { bc_reset(bc_room) })
+EventAssignFunction("coop_host_changed", func(_host, _slot) { bc_reset(bc_room) })
+
+TimerCreate(0.25, func(_timer) {
+    bc_tick += 1
+    if ( bc_room != "raid" and bc_room != "hub" ) { return false }
+    if ( !bc_here(bc_room) ) {
+        bc_hide_prompt()
+        bc_silence()
+        bc_batch = undefined
+        bc_seeded = false
+        return false
+    }
+    if ( bc_room == "hub" and bc_returning != "" ) {
+        if ( bc_tick > bc_grace ) { bc_returning = "" }
+        let _p = GetInstanceOfObject("obj_pet_wolf")
+        if ( _p != -1 and InstanceExists(_p) ) {
+            if ( bc_track() ) {
+                if ( bc_pet.breed == bc_return_breed ) { bc_story = bc_returning }
+            }
+            bc_returning = ""
+        }
+    }
+    if ( !bc_track() ) {
+        bc_seeded = false
+        return false
+    }
+    if ( !bc_awake() ) {
+        bc_hide_prompt()
+        bc_silence()
+        bc_batch = undefined
+        bc_seeded = false
+        return false
+    }
+    if ( bc_room == "hub" ) { bc_hub_tick() }
+    if ( bc_room == "raid" ) { bc_raid_tick() }
+    bc_display()
+}, true)
