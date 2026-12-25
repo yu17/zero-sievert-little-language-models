@@ -125,10 +125,13 @@ class WorkshopTest(TestCase):
         labels = json.loads((ws.ROOT/'content/checkin.json').read_text())
         stale_text = {
             'handler': b'bc_raid_tick = func()',
+            'bunker': b'bc_cover = func(',
             'caption': json.dumps(lines['last_retry']).encode(),
             'picker': ('prompt: '+json.dumps(labels['prompt'][0])).encode(),
         }
-        for case in ('folder','id','init.script','items/return_flight.png','lang/english.csv',*stale_text):
+        for case in ('folder','id','init.script','items/return_flight.png','lang/english.csv',
+                     'home/digital-small.png','home/digital-large.png','home/gpu.png','home/gpu-basin.png',
+                     'home/gpu-basin-left.png','home/gpt-youth.png',*stale_text):
             with self.subTest(case=case):
                 stale = self.root/'stale.zip'
                 with zipfile.ZipFile(ws.PACKAGE) as base, zipfile.ZipFile(stale, 'w') as z:

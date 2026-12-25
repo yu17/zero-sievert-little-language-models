@@ -22,8 +22,8 @@ module Raster
        chunk('IDAT',Zlib::Deflate.deflate(raw,9))+chunk('IEND',''))
   end
 
-  def self.strip(path,frames)
-    png(path,W*frames.size,H){ |x,y| frames[x/W][[x%W,y]] }
+  def self.strip(path,frames,w=W,h=H)
+    png(path,w*frames.size,h){ |x,y| frames[x/w][[x%w,y]] }
   end
 
   def self.sheet(path,grid,zoom=10)

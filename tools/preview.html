@@ -33,6 +33,9 @@ article{background:var(--paper);border-top:5px solid var(--hue);box-shadow:0 1px
 .stage .tag{position:absolute;top:8px;left:11px;font:11px Menlo,monospace;letter-spacing:1px;color:white;text-shadow:0 1px 2px #000}
 .stage .frame{font:11px/24px Menlo,monospace;color:white;background:#18262075;width:100%;text-align:center}
 .stage+.stage{border-top:2px solid var(--ink)}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}
+.props .stage{border:0;padding-top:24px}
+.props .about{align-self:center}
 .about{font-size:15px}
 .line{margin-block:2px 10px;align-items:start;font-weight:650;font-size:18px;min-height:2.7em}
 .about .label{color:#516359;display:block;margin-bottom:7px}
@@ -44,12 +47,13 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 </style>
 <header><div class="container">
 <div><small>ZERO SIEVERT &nbsp; / &nbsp; PET REGISTER &nbsp; · &nbsp; 04</small><h1>Little Language Models</h1></div>
-<div class="label">4 species &nbsp; / &nbsp; 2 ages &nbsp; / &nbsp; 34 × 17 px</div>
+<div class="label">4 species &nbsp; / &nbsp; 2 ages &nbsp; / &nbsp; 34 × 17 px base</div>
 </div></header>
 <main class="container">
 <div class="controls">
-<label>Animation<select id="pose"><option value="idle2">Signature idle</option><option value="idle">Standing</option><option value="run">Run</option><option value="sleep">Sleep</option><option value="sniff">Sniff</option><option value="howl">Howl</option><option value="bark">Alert</option><option value="sit">Sit</option><option value="paw">Paw</option><option value="rollover">Roll over</option><option value="playdead">Play dead</option><option value="headshake">Head shake</option><option value="headtilt">Head tilt</option><option value="bowl">Bowl drop study</option></select></label>
+<label>Animation<select id="pose"><option value="idle2">Signature idle</option><option value="idle">Standing</option><option value="run">Run</option><option value="sleep">Ground nap</option><option value="bed_sleep">GPU bed</option><option value="sniff">Sniff</option><option value="howl">Howl</option><option value="bark">Alert</option><option value="sit">Sit</option><option value="paw">Paw</option><option value="rollover">Roll over</option><option value="playdead">Play dead</option><option value="headshake">Head shake</option><option value="headtilt">Head tilt</option><option value="bowl">Bowl drop study</option></select></label>
 <label id="rollMode" hidden>Roll playback<select id="roll"><option value="game">In-game sequence</option><option value="cells">Raw strip</option></select></label>
+<label id="sleepMode" hidden>Facing<select id="facing"><option value="right">Right</option><option value="left">Left</option></select></label>
 <label>Life stage<select id="age"><option value="both">Both ages</option><option value="adult">Adult</option><option value="youth">Youth</option></select></label>
 <label>Zoom<select id="zoom"><option value="auto">Fit</option><option value="1">1× native</option><option value="2">2×</option><option value="4">4×</option><option value="6">6×</option></select></label>
 <label>Ground<select id="terrain"><option value="0">Forest</option><option value="1">Bunker</option><option value="2">Snow</option></select></label>
@@ -58,6 +62,10 @@ footer{padding:0 0 25px;font-size:13px;color:#4d6254}
 </div>
 <section class="grid" id="grid"></section>
 <p class="legend" id="legend"></p>
+<section class="props" id="props"><div class="about">
+<div class="label">Bunker · Shared by all four</div><h2>Digital Poop</h2>
+<p>Small and large piles loop every two seconds. Use the playback buttons above to inspect the six frames. A regular pet brings back the original artwork.</p>
+</div></section>
 <footer>Offline review of the exported PNGs. You can pair any pose with any line. Next line cycles through alternatives in order. The game chooses randomly within each triggered group. The backgrounds test contrast. Fan designs by ZipZipPipe, with 溟月 by 上善无形.</footer>
 </main>
 <script>
@@ -72,6 +80,8 @@ const names=Object.keys(data.chars);
 const rollSteps=[0,1,2,3,4,5,6,-1,-2,-3,-4,-5,-6,1,2,3,4,5,6,7];
 const gameRoll=()=>el('pose').value==='rollover' && el('roll').value==='game';
 const tips={
+ sleep:'An ordinary nap. The ground pose is unchanged for both ages.',
+ bed_sleep:'DeepSeek’s bowl falls beside her head and stays on the floor. Change Facing to replay the drop on the other side.',
  bark:'DeepSeek braces, ChatGPT spreads a wing, Claude points and Gemini springs forward. Greetings and attacks also use this strip.',
  howl:'Greeting and song pose. Each companion performs a different call. For the damage reaction, choose Bowl drop study.',
  bowl:'DeepSeek’s falling basin is an animation study for both ages. Other companions stand still.',
@@ -98,29 +108,51 @@ function samples(){
 }
 function resize(){
  for(const t of tracks){
-   const max=Math.max(1,Math.floor(t.canvas.parentElement.clientWidth/34));
+   const max=Math.max(1,Math.floor(t.canvas.parentElement.clientWidth/t.canvas.width));
    const z=Math.min(max,Number(el('zoom').value)||9);
-   t.canvas.style.width=(34*z)+'px'; t.canvas.style.height=(17*z)+'px';t.zoom=z;
+   t.canvas.style.width=(t.canvas.width*z)+'px'; t.canvas.style.height=(t.canvas.height*z)+'px';t.zoom=z;
  }
  draw();
 }
 function draw(){
  for(const t of tracks){
   if(!t.img.naturalWidth)continue;
-  const count=gameRoll()?rollSteps.length:t.spec.frames;
+  const roll=!t.spec.w && gameRoll();
+  const count=roll?rollSteps.length:t.spec.frames;
   const step=Math.floor(t.pos)%count;
-  const cell=gameRoll()?rollSteps[step]:step;
+  const cell=roll?rollSteps[step]:step;
   const frame=Math.abs(cell);
   t.canvas.style.transform=cell<0?'scaleX(-1)':'';
   const ctx=t.canvas.getContext('2d');
   ctx.imageSmoothingEnabled=false;
-  ctx.clearRect(0,0,34,17);ctx.drawImage(t.img,frame*34,0,34,17,0,0,34,17);
+  const {width,height}=t.canvas, {w=width,h=height}=t.spec;
+  ctx.clearRect(0,0,width,height);
+  let top=height-h, anchor=width/2;
+  if(t.gpu){
+    const bed=t.basin||data.gpu;
+    const y=height-bed.h;
+    if(t.basin)anchor=t.left?width-17:17;
+    const phase=t.basin?Math.min(6,Math.floor(t.pos*4)):0;
+    if(t.gpu.naturalWidth)ctx.drawImage(t.gpu,(frame+phase*6)*bed.w,0,bed.w,bed.h,anchor-bed.origin[0],y,bed.w,bed.h);
+    top=y+bed.origin[1]-t.spec.origin[1];
+  }
+  ctx.save();
+  if(t.left){ctx.translate(2*anchor,0);ctx.scale(-1,1);}
+  ctx.drawImage(t.img,frame*w,0,w,h,Math.floor(anchor-w/2),top,w,h);
+  ctx.restore();
   t.caption.textContent=(step+1)+' / '+count+(cell<0?' · mirrored':'')+'   ·   '+t.spec.fps+' fps   ·   '+t.zoom+'×';
  }
 }
 function load(){
  el('rollMode').hidden=el('pose').value!=='rollover';
+ el('sleepMode').hidden=!['sleep','bed_sleep'].includes(el('pose').value);
+ const left=!el('sleepMode').hidden && el('facing').value==='left';
  el('grid').replaceChildren();tracks=[];
+ const gpu=el('pose').value==='bed_sleep'?new Image():null;
+ if(gpu){gpu.onload=draw;gpu.src='data:image/png;base64,'+data.gpu.src;}
+ const bowl=gpu?new Image():null;
+ const basinSpec=left?data.basin_left:data.basin;
+ if(bowl){bowl.onload=draw;bowl.src='data:image/png;base64,'+basinSpec.src;}
  for(const [i,key] of names.entries()){
   const c=data.chars[key],article=document.createElement('article');
   article.style.setProperty('--hue',c.color);
@@ -132,12 +164,25 @@ function load(){
    stage.innerHTML='<span class="tag">'+age.toUpperCase()+'</span><canvas width="34" height="17" aria-label="'+c.name+' '+age+'"></canvas><span class="frame"></span>';
    article.append(stage);
    const img=new Image();
-   tracks.push({canvas:stage.querySelector('canvas'),caption:stage.lastChild,img,spec,pos:0});
+   const canvas=stage.querySelector('canvas');
+   if(gpu)canvas.height=spec.origin[1]+data.gpu.h-data.gpu.origin[1]+4;
+   const basin=gpu && key==='deepseek'?basinSpec:null;
+   if(gpu)canvas.width=18+data.basin.w-data.basin.origin[0];
+   tracks.push({canvas,caption:stage.lastChild,img,spec,gpu:basin?bowl:gpu,basin,left,pos:0});
    img.onload=draw;img.src='data:image/png;base64,'+spec.src;
   }
   const about=document.createElement('div');about.className='about';
   about.innerHTML='<span class="label" id="'+key+'-label"></span><div class="line" id="'+key+'-line"></div><div class="note">'+c.note+'</div>';
   article.append(about);el('grid').append(article);
+ }
+ el('props').querySelectorAll('.stage').forEach(s=>s.remove());
+ for(const [size,spec] of Object.entries(data.digital)){
+  const stage=document.createElement('div'),img=new Image();
+  stage.className='stage';
+  stage.innerHTML='<span class="tag">'+size.toUpperCase()+' · '+spec.w+' × '+spec.h+'</span><canvas width="34" height="18" aria-label="'+size+' Digital Poop"></canvas><span class="frame"></span>';
+  el('props').append(stage);
+  tracks.push({canvas:stage.querySelector('canvas'),caption:stage.lastChild,img,spec,pos:0});
+  img.onload=draw;img.src='data:image/png;base64,'+spec.src;
  }
  resize();samples();
 }
@@ -150,11 +195,12 @@ el('pose').onchange=()=>{
  variant=0;load();
 };
 el('roll').onchange=load;
+el('facing').onchange=load;
 el('age').onchange=load;el('zoom').onchange=resize;
 el('event').onchange=()=>{variant=0;samples()};
 el('another').onclick=()=>{variant++;samples()};
 el('terrain').onchange=()=>{const colors=[['#777e69','#505946','#8d927d'],['#504e48','#322f30','#69645b'],['#b0c4c7','#82999f','#dcecec']][el('terrain').value];['stage','shade','floor'].forEach((v,i)=>document.documentElement.style.setProperty('--'+v,colors[i]))};
-function loop(now){const dt=Math.min(100,now-last);last=now;if(playing){let changed=false;for(const t of tracks){const old=Math.floor(t.pos);t.pos+=t.spec.fps*dt/1000;if(old!==Math.floor(t.pos))changed=true}if(changed)draw()}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(100,now-last);last=now;if(playing){let changed=false;for(const t of tracks){const old=Math.floor(t.pos);t.pos+=t.spec.fps*dt/1000;if(old!==Math.floor(t.pos)||(t.basin && old<2))changed=true}if(changed)draw()}requestAnimationFrame(loop)}
 window.addEventListener('resize',resize);
 setPlay(playing);load();requestAnimationFrame(loop);
 </script>

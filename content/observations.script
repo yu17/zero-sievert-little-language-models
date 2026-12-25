@@ -1,14 +1,10 @@
--- Local presentation only. No puppet lookup, state writes to pets, or network messages.
+-- Local presentation only. No puppet lookup, pet AI changes or network messages.
 -- The timer counts quarter seconds of active play. Event handlers never draw.
 bc_quiet = false
 bc_tick = 0
 bc_prompt = false
 bc_story = ""
 bc_returning = ""
--- These events have their own incident boundaries. All other automatic
--- comments use the once-per-room list even if the speaker changes.
-bc_repeat = {player_damaged:true, player_healed:true, armor_worn:true, armor_repaired:true,
-    ally_down:true, ally_revived:true, revived:true, emission:true}
 bc_hide_prompt = func() {
     if ( bc_prompt ) { InteractableRemove("llm_checkin") }
     bc_prompt = false
@@ -33,6 +29,7 @@ bc_forget_pet = func() {
     bc_health_dialogue = false
     bc_hp = -1
     bc_attempts = 0
+    bc_extracting = false
     bc_point = -1
     bc_area = -1
     bc_cancelled = false
@@ -42,12 +39,14 @@ bc_forget_pet = func() {
     bc_batch = undefined
 }
 bc_reset = func(_room) {
+    bc_uncover()
+    bc_restore_words()
+    bc_piles(false)
     bc_forget_pet()
     bc_room = _room
     bc_seen = {}
     bc_ready = 0
     bc_health_ready = 0
-    bc_friendly = 0
     bc_weather = ""
     bc_returning = ""
 }
@@ -106,17 +105,25 @@ bc_owner = func(_room) {
     if ( !bc_track() ) { return false }
     return bc_awake()
 }
-bc_visible = func() {
-    if ( InventoryIsOpen() or PickerIsOpen() ) { return false }
-    let _hud = HudGetIconRowEnd()
-    if ( !_hud.visible ) { return false }
-    if ( bc_pet.state == "bark" or bc_pet.state == "howl" or bc_pet.state == "trick" ) { return false }
+bc_native_busy = func() {
+    if ( bc_pet.state == "bark" or bc_pet.state == "howl" or bc_pet.state == "trick" ) { return true }
     -- The native speech list is initialized on the first pet step, not at creation.
     if ( bc_pet.state_t <= 0 ) { return false }
-    if ( IsArray(bc_pet.says) ) {
-        if ( ArrayLength(bc_pet.says) > 0 ) { return false }
+    if ( !IsArray(bc_pet.says) ) { return false }
+    return ArrayLength(bc_pet.says) > 0
+}
+bc_visible = func() {
+    if ( bc_native_busy() ) {
+        -- Retire interrupted text even under a menu. Never resume a partial
+        -- fade after the game has finished speaking or touch its queue.
+        if ( bc_show != undefined ) {
+            if ( bc_show.rank < 4 ) { bc_show = undefined }
+        }
+        return false
     }
-    return true
+    if ( bc_pet.state_t <= 0 or InventoryIsOpen() or PickerIsOpen() ) { return false }
+    let _hud = HudGetIconRowEnd()
+    return _hud.visible
 }
 
 -- Use the same room-to-GUI projection as native pet speech. A manual
@@ -140,7 +147,10 @@ bc_overhead = func() {
     let _left = bc_show.until_tick - bc_tick - bc_show.part / 15
     bc_show.part = Min(14, bc_show.part + 1)
     let _x = Round(Clamp((bc_pet.x - _v.x) * 1920 / _v.w - _w / 2, 8, 1912 - _w))
-    let _y = Round((bc_pet.y - bc_pet.z - 18 - _v.y) * 1080 / _v.h - _h - 24 + _left * 1.5)
+    -- The native baseline starts 14 room pixels above the pet and rises
+    -- 46 GUI pixels. Leave room for that entire path, one word and a gap.
+    let _base = (bc_pet.y - bc_pet.z - 14 - _v.y) * 1080 / _v.h
+    let _y = Round(_base - 80 - _h - (12 - _left) * 1.5)
     if ( _y < 4 ) { return false }
     let _alpha = Clamp(_left / 3, 0, 1)
     if ( !GamepadIsActive() ) {
@@ -157,14 +167,15 @@ bc_overhead = func() {
     DrawText(_x, _y, _text, "#FFF3D5", _alpha, 0.9)
 }
 
--- One replaceable candidate. Ordinary lines respect a 20 s gap. A paired
--- response, urgent warning or explicit request can pass it, in that order.
+-- Shop and crafting remarks share a cooldown and each get one turn per visit. Raid handlers
+-- detect distinct incidents and cancel the previous state themselves.
 bc_offer = func(_key, _rank, _life) {
     if ( !StructExists(bc_lines, _key) ) { return false }
     if ( _rank < 4 ) {
-        if ( bc_quiet or StructExists(bc_seen, _key) ) { return false }
-        if ( bc_room == "hub" and bc_friendly >= 2 ) { return false }
-        if ( _rank == 0 and bc_tick < bc_ready ) { return false }
+        if ( bc_quiet ) { return false }
+        if ( bc_room == "hub" ) {
+            if ( bc_tick < bc_ready or StructExists(bc_seen, _key) ) { return false }
+        }
         if ( bc_next != undefined ) {
             if ( _rank < bc_next.rank ) { return false }
             if ( _key == "armor_worn" and bc_next.rank == 2 ) { return false }
@@ -172,11 +183,6 @@ bc_offer = func(_key, _rank, _life) {
     }
     bc_next = {key:_key, rank:_rank, until_tick:bc_tick + _life, detail:""}
     return true
-}
-bc_answer = func(_key, _first) {
-    let _rank = 0
-    if ( StructExists(bc_seen, _first) ) { _rank = 1 }
-    bc_offer(_key, _rank, 24)
 }
 bc_cancel = func(_key) {
     if ( bc_next != undefined ) {
@@ -186,20 +192,22 @@ bc_cancel = func(_key) {
         if ( bc_show.key == _key ) { bc_show = undefined }
     }
 }
-bc_display = func() {
+bc_age_lines = func() {
     if ( bc_show != undefined ) {
         bc_show.part = 0
         if ( bc_tick >= bc_show.until_tick ) { bc_show = undefined }
     }
-    if ( bc_next == undefined ) { return false }
-    if ( bc_tick >= bc_next.until_tick ) {
-        bc_next = undefined
-        return false
+    if ( bc_next != undefined ) {
+        if ( bc_tick >= bc_next.until_tick ) { bc_next = undefined }
     }
+}
+-- Commit once, before drawing. Replacing the whole record also resets the
+-- rise and fade. An unrelated warning can never be cut short by small talk.
+bc_display = func() {
+    if ( bc_next == undefined ) { return false }
     if ( bc_show != undefined ) {
         if ( bc_next.rank <= bc_show.rank ) { return false }
     }
-    if ( !bc_visible() ) { return false }
     if ( bc_next.rank < 4 and bc_camera() == undefined ) { return false }
     bc_show = bc_next
     bc_next = undefined
@@ -209,16 +217,29 @@ bc_display = func() {
     bc_show.until_tick = bc_tick + 12
     if ( bc_show.rank == 4 ) {
         if ( bc_show.detail != "" ) { bc_show.until_tick = bc_tick + 24 }
-    } else {
-        if ( !StructExists(bc_repeat, bc_show.key) ) { StructSet(bc_seen, bc_show.key, true) }
+    } else if ( bc_room == "hub" ) {
+        StructSet(bc_seen, bc_show.key, true)
         bc_ready = bc_tick + 80
-        if ( bc_room == "hub" ) { bc_friendly += 1 }
     }
 }
+-- Restore before simulation even if a menu skipped GUI drawing last frame.
+ObjectAddScript("obj_player", "step_begin_event", func(_player) {
+    bc_uncover()
+    bc_restore_words()
+})
+ObjectAddScript("obj_player", "step_end_event", func(_player) {
+    if ( bc_room != "hub" or bc_pet == -1 or !InstanceExists(bc_pet) ) { return false }
+    if ( !bc_same() or !bc_here("hub") ) { return false }
+    bc_cover(bc_pet, bc_actor)
+    bc_raise_words(bc_pet)
+})
 EventAssignFunction("draw_gui", func() {
-    if ( bc_show == undefined ) { return false }
+    bc_uncover()
+    if ( bc_show == undefined and bc_next == undefined ) { return false }
     if ( !bc_here(bc_room) or !bc_same() ) { return false }
     if ( !bc_awake() or !bc_visible() ) { return false }
+    bc_display()
+    if ( bc_show == undefined ) { return false }
     if ( bc_show.rank < 4 ) { return bc_overhead() }
     let _w = StringWidth(bc_show.text, 1)
     let _bottom = 892
@@ -359,34 +380,38 @@ bc_hub_tick = func() {
     }
 }
 
--- These callbacks are owner-only. Remember the first interrupted countdown,
--- including inventory cancellations. Never count a teammate's exit as ours.
+-- These callbacks are owner-only. Each real transition replaces the
+-- previous extraction caption. Only attempt two gets the "take two" joke.
+bc_clear_exit = func() {
+    bc_cancel("extraction_started")
+    bc_cancel("extraction_retry")
+    bc_cancel("extraction_cancelled")
+}
 EventAssignFunction("extraction_started", func(_player, _point, _area) {
     if ( !bc_owner("raid") ) { return false }
+    let _same = _point == bc_point and _area == bc_area
+    if ( bc_extracting and _same ) { return false }
+    bc_clear_exit()
     bc_attempts += 1
-    if ( bc_attempts == 1 ) {
-        bc_point = _point
-        bc_area = _area
-        bc_offer("extraction_started", 0, 10)
+    bc_retry = bc_attempts == 2 and bc_cancelled and _same
+    bc_extracting = true
+    bc_cancelled = false
+    bc_point = _point
+    bc_area = _area
+    if ( bc_retry ) {
+        bc_offer("extraction_retry", 1, 24)
     } else {
-        bc_cancel("extraction_cancelled")
-        bc_retry = false
-        if ( bc_attempts == 2 and bc_cancelled and _point == bc_point and _area == bc_area ) {
-            bc_retry = true
-            bc_answer("extraction_retry", "extraction_cancelled")
-        }
+        bc_offer("extraction_started", 1, 10)
     }
 })
 EventAssignFunction("extraction_cancelled", func(_player, _point, _area) {
-    if ( !bc_owner("raid") or bc_attempts == 0 ) { return false }
+    if ( bc_room != "raid" or !bc_extracting ) { return false }
     if ( _point != bc_point or _area != bc_area ) { return false }
-    bc_cancel("extraction_started")
-    bc_cancel("extraction_retry")
+    bc_clear_exit()
+    bc_extracting = false
     bc_retry = false
-    if ( bc_attempts == 1 and !bc_cancelled ) {
-        bc_cancelled = true
-        bc_answer("extraction_cancelled", "extraction_started")
-    }
+    bc_cancelled = true
+    if ( bc_owner("raid") ) { bc_offer("extraction_cancelled", 1, 24) }
 })
 EventAssignFunction("raid_extracted", func(_player, _area) {
     if ( bc_room != "raid" ) { return false }
@@ -613,6 +638,7 @@ EventAssignFunction("coop_host_changed", func(_host, _slot) { bc_reset(bc_room) 
 
 TimerCreate(0.25, func(_timer) {
     bc_tick += 1
+    bc_age_lines()
     if ( bc_room != "raid" and bc_room != "hub" ) { return false }
     if ( !bc_here(bc_room) ) {
         bc_hide_prompt()
@@ -631,7 +657,9 @@ TimerCreate(0.25, func(_timer) {
             bc_returning = ""
         }
     }
-    if ( !bc_track() ) {
+    let _local = bc_track()
+    if ( bc_room == "hub" ) { bc_piles(_local) }
+    if ( !_local ) {
         bc_seeded = false
         return false
     }
@@ -644,5 +672,4 @@ TimerCreate(0.25, func(_timer) {
     }
     if ( bc_room == "hub" ) { bc_hub_tick() }
     if ( bc_room == "raid" ) { bc_raid_tick() }
-    bc_display()
 }, true)

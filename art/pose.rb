@@ -5,11 +5,13 @@ require_relative 'basin'
 require_relative 'turn'
 require_relative 'roll'
 require_relative 'gestures'
+require_relative 'sleep'
 
 class Pose
   include Turn
   include Roll
   include Gestures
+  include SleepPose
   def initialize(name, parts)
     @name=name
     @piece=parts.fetch(name)
@@ -63,9 +65,10 @@ class Pose
 
   def render(blink:false, item: :normal, step:0, swing:0, bow:0, phase:0, lift:0,
              sprint:false, lean:0, arm:nil, seated:false, voice:false, sing:nil,
-             guard:0, rest:false, breath:false, dead:false, turn: :right, roll:0,
+             guard:0, nap:nil, bed:false, rest:false, breath:false, dead:false, turn: :right, roll:0,
              bowl:0, shift:0, crouch:0, flare:0, tail_up:0)
     @ink={}
+    return sleeping(nap,bed) unless nap.nil?
     if rest
       floor_pose(dead,breath)
       return finish

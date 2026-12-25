@@ -21,6 +21,24 @@ Companion research on Steam build 27578822 · Item balance checked on build 2762
 
 The game chooses when to act. The standard mod supplies animations, sounds and short word groups. It has no ambient dialogue timer of its own. The DLC's ordinary bark timer ranges from 12 to 30 eligible idle seconds, so actual gaps can be longer. Howl can mean a greeting or a musical response. Spin also uses the signature idle. At our 1.0× voice setting, the ordinary adult bark usually draws from just the three `woof` lines per character. This is the first pool worth expanding.
 
+## Bunker visuals in the v0.4.3 prototype
+
+Use the [offline preview](../Preview.html) to compare **Ground nap** and **GPU bed**. The [twin-fan bed](bed-studies/gpu-bed.gif) appears while an LLM companion is active, including while the bed is empty or carried and while Quiet is on. Both ages [curl up with folded arms](../art/sleep.rb), with small shifts in the shoulders, cheek and tail or wing. The floor pose keeps the feet and hands planted. Above the fans the sleeper floats two pixels up and down. Bed commands and thought bubbles are unchanged.
+
+On Steam build 27653889, the game uses sprite bounds to position sleepers and sets the bed’s speed to zero. The [bunker script](../content/bunker.script) uses a 26 × 15 GPU with the same (13, 7) origin. It advances one fan frame every 20 player steps. The [hover strips](../art/bed_sleep.rb) follow the original six-frame sleep loop at 3 fps. The companion keeps her position, animation key and frame. A taller transparent canvas moves the drawing origin. The hover requires a sleeping local companion with `in_bed` and a placed bed within five room pixels. Sleeping beside another pet can also set the flag, so proximity matters.
+
+DeepSeek’s ground nap includes a small stationary basin. On a GPU bed the basin belongs to the bed artwork. The game smooths horizontal movement in `pet_wolf_face_move`. When its magnitude exceeds 0.35, the sign becomes `image_xscale`. The approach to the bed uses normal movement and sleep retains that facing. A mostly vertical approach can preserve the previous direction. The draw override reads the same scale as `pet_wolf_draw`. A negative scale selects the left bowl strip, with GPU anchor (28, 26) on its 41 × 34 canvas. The right strip uses (13, 26). Only the bowl and its shadow are mirrored. Seven groups of six frames pair each landing phase with every fan frame. The first half-second of the sleep state drives the drop and bounce. Then the basin rests on the floor by her head while she hovers. It disappears when she wakes. It has no collision, item or save data.
+
+The game emits its own `zZz` and `ZzZ` words with `dy=4` and `rise=28`. During local bunker sleep, the script temporarily raises only these entries to 31 room pixels above the hovering sleeper’s origin or 11 for a ground nap. It preserves the original fade and timing. The offset remains in place through both GUI passes and is restored at the next step, room reset or unload.
+
+Both sprite substitutions last only for world drawing. The GUI callback restores the original sprites and bed frame, with a fallback at the next step or unload. Each machine follows its own companion, so a teammate may see a different bed and the ordinary remote sleep pose.
+
+The [red-headband workouts](bed-studies/training.gif) are a design study saved for later. DeepSeek does bowl squats, ChatGPT stretches her wings, Claude lifts books and Gemini does star jumps. Run `ruby design/bed-studies/render.rb` with FFmpeg to regenerate both GIFs. The workout poses and design files stay out of the game package.
+
+[Digital Poop](digital/digital-poop.gif) uses [six frames](digital/six-frames.png) per size at 3 fps. The [generator](../art/digital.rb) writes the approved 11 × 15 and 13 × 18 cells directly into the build. The originals use bottom anchors at (5, 14) and (6, 17). Every quarter second of active play the mod checks the local owner and existing piles, including in Quiet mode. The game draws each loop independently. Selecting an ordinary pet restores the native two-frame sprites. No new piles, interaction prompts, counters, save fields or network events are created.
+
+For live checks, call an adult and a youth to a moved bed. Check the sleep letters at different zoom levels. Watch DeepSeek’s basin land once and stay put for two hover loops. Pick up the bed, place it again, then wait for a ground nap. Try both pile sizes, change pets while a pile exists, and verify cleaning increments the active pet's counter once. Repeat with different companions on host and guest.
+
 ## Food, treats and toys are separate
 
 The three dog-like species and cat-like Gemini inherit behavior through `like`. That field doesn't declare a diet. Neither registration function has a per-species menu of permitted food, toys, favorite items or new tricks. The stock bowl supports more than canned pet food. The observed path in this game build is as follows.
@@ -44,7 +62,7 @@ The game registers Nina (`ud_keeper`) after mod initialization. The `enter_hub` 
 | Workbench | Item | Recipe | Intended behavior |
 | --- | --- | --- | --- |
 | Food | Token Wafer · 令牌脆饼 | 1 Dog Food + 1 Tuna Cat Food → 2 Token Wafers | Each wafer restores 4 hunter hunger and costs 3 hydration. The copied Dog Food record supplies 60 pet hunger and 5 fun before preferences. |
-| Extras | Return Key · 回车键 | Scrap material ×1 + Rags ×1 → 1 Return Key | A rubber keycap with a 190-unit maximum throw. Check that each companion brings the same key back. The tennis ball still has a 220-unit range. |
+| Extras | Return Key · 回车键 | Scrap material ×1 + Relay ×1 → 1 Return Key | A rubber keycap with a 190-unit maximum throw. Check that each companion brings the same key back. The tennis ball still has a 220-unit range. |
 | Food | Tuna Rice Ball · 三角饭团 | 1 pet biscuit → 1 Tuna Rice Ball | DeepSeek calls this a snack. She measures meals in basins. |
 | Extras | Limit Reset Card · 额度重置卡 | 1 paper + 2 scrap material → 1 Limit Reset Card | ChatGPT crossed out “Try again in 5 hours” and wrote “Now”. The printed reset is a joke. It has no effect on real accounts or gameplay timers. |
 | Extras | Book · 书 | 1 paper + 1 nail → 1 Book | Daily nutrition for Claude. |
@@ -62,7 +80,7 @@ The built-in companion dialogue contains **153** English strings. Of these, 133 
 | --- | --- |
 | Bunker | Stand nearby while your companion is idle. Choose **Check in** for bag and stash counts, a **Last raid** story when available, or **Quiet** and **Talkative**. |
 | Shopping and crafting | Buy a themed treat from Nina or craft a batch. The companion reacts once the menu closes. Making exactly two Token Wafers earns a special line. |
-| Raid | Cancel and retry an extraction at the same point, recover after low health or repair equipped armor. A warning can get a follow-up even during the ordinary cooldown. |
+| Raid | Cancel and retry an extraction at the same point, recover after low health or repair equipped armor. Each new countdown and abort can speak. See the [full list of dialogue limits](dialogue-pacing.md). |
 | Co-op | A squadmate’s recovery can complete the downing exchange. When you get back up, your own companion has a different line. |
 | Return | A confirmed local extraction can carry a rescue, retry or repair story to the next bunker visit. |
 
@@ -82,7 +100,7 @@ The dispatcher groups different intensities of rain, fog, snow and radioactive r
 ### Implementation limits
 
 - The public API lacks an active companion getter. The local object and native speech list are internal details of this game version. Check ownership, speech suppression and the picker on both machines after game updates.
-- DeepSeek’s falling basin stays in the art preview. Actual meal recognition, fetch returns, pings, sleep, new furniture, counting forks and live LLM calls remain future ideas.
+- The separate bowl drop study for a damage reaction stays in the art preview. Actual meal recognition, fetch returns, pings, new furniture, counting forks and live LLM calls remain future ideas.
 - The Chinese column is a review draft. In this build, native mod words pass through the language lookup. The Book uses a private English descriptor through `LanguageAddStrings` because the built-in alias `book` resolves to `spawn.page.book`. Check Nina’s list, the Extras recipe and the inventory tooltip. Leave other book labels alone. Keep `[N]` and `[NAME]` intact and avoid the native pipe separator in translations.
 
 ## Before a public release

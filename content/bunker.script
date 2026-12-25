@@ -1,0 +1,130 @@
+-- Owner-local artwork. The game creates the objects and owns all pet logic.
+-- Capture the two native sprite handles separately. Nina can replace the
+-- companion and recreate all piles without changing rooms.
+bc_small = {art:SpriteGet("fishy_bc_digital_small"), original:undefined}
+bc_large = {art:SpriteGet("fishy_bc_digital_large"), original:undefined}
+bc_piles = func(_enabled) {
+    if ( !_enabled and bc_small.original == undefined and bc_large.original == undefined ) { return false }
+    let _first = GetInstanceOfObject("obj_pet_poo")
+    if ( _first == -1 or !InstanceExists(_first) ) { return false }
+    if ( ObjectGetName(_first.object_index) != "obj_pet_poo" ) { return false }
+    let _list = ObjectGetAllInstances(_first.object_index)
+    let _i = 0
+    while ( _i < ArrayLength(_list) ) {
+        let _pile = _list[_i]
+        _i += 1
+        let _style = bc_small
+        if ( _pile.big ) { _style = bc_large }
+        if ( _enabled ) {
+            if ( _style.original == undefined and _pile.image_number == 2 ) {
+                _style.original = _pile.sprite_index
+            }
+            if ( _pile.sprite_index == _style.original ) { _pile.sprite_index = _style.art }
+        } else if ( _pile.sprite_index == _style.art and _style.original != undefined ) {
+            -- Fold the six-frame clock back into the two original frames.
+            _pile.sprite_index = _style.original
+            _pile.image_index = _pile.image_index - Floor(_pile.image_index / 2) * 2
+        }
+    }
+}
+
+-- World drawing only. Restore the single-frame bed before the simulation
+-- uses its bounds to place the sleeper. Keep both objects' native speeds.
+bc_gpu = SpriteGet("fishy_bc_gpu")
+bc_basin = SpriteGet("fishy_bc_gpu_basin")
+bc_basin_left = SpriteGet("fishy_bc_gpu_basin_left")
+bc_fan_step = 0
+bc_rig = undefined
+bc_sheet = undefined
+bc_uncover = func() {
+    if ( bc_rig != undefined ) {
+        let _bed = bc_rig.bed
+        if ( InstanceExists(_bed) and _bed.sprite_index == bc_rig.art ) {
+            _bed.sprite_index = bc_rig.original
+            _bed.image_index = bc_rig.frame
+        }
+        bc_rig = undefined
+    }
+    if ( bc_sheet == undefined ) { return false }
+    let _p = bc_sheet.pet
+    if ( InstanceExists(_p) ) {
+        if ( _p.sprite_index == bc_sheet.art ) { _p.sprite_index = bc_sheet.original }
+    }
+    bc_sheet = undefined
+}
+bc_cover = func(_p, _who) {
+    if ( bc_rig != undefined or bc_sheet != undefined or bc_gpu == -1 ) { return false }
+    let _bed = GetInstanceOfObject("obj_pet_bed")
+    if ( _bed == -1 or !InstanceExists(_bed) ) { return false }
+    if ( ObjectGetName(_bed.object_index) != "obj_pet_bed" ) { return false }
+    if ( _bed.image_number != 1 or _bed.image_speed != 0 ) { return false }
+    -- The native bed is stationary. Advance the two fans every 20 steps
+    -- even when empty or carried, independently of the pet's sleep clock.
+    bc_rig = {bed:_bed, original:_bed.sprite_index, frame:_bed.image_index, art:bc_gpu}
+    let _fan = Floor(bc_fan_step / 20)
+    _bed.sprite_index = bc_gpu
+    _bed.image_index = _fan
+    bc_fan_step += 1
+    if ( bc_fan_step >= 120 ) { bc_fan_step = 0 }
+
+    if ( _p.state != "sleep" or !_p.in_bed ) { return false }
+    if ( !IsString(_p.anim_key) or _p.image_number != 6 ) { return false }
+    if ( !StringEndsWith(_p.anim_key, "_sleep") ) { return false }
+    -- A co-op nap beside another pet can also set in_bed. Require a real
+    -- placed bed underneath this companion, including after a nudge.
+    if ( _bed.carried or PointDistance(_bed.x, _bed.y, _p.x, _p.y) > 5 ) { return false }
+    let _art = _who.bed_adult
+    if ( StringEndsWith(_p.anim_key, "_puppy_sleep") ) { _art = _who.bed_youth }
+    let _sprite = SpriteGet(_art)
+    if ( _sprite == -1 ) { return false }
+    bc_sheet = {pet:_p, art:_sprite, original:_p.sprite_index}
+    _p.sprite_index = bc_sheet.art
+    -- Sleep age advances once per step, independently of the repeating
+    -- six-frame pose. Leave the steel bowl on the floor after half a second.
+    if ( _p.species_id == "bc_deepseek" ) {
+        -- The sleep draw inherits the last movement's horizontal scale.
+        -- Match the head side without turning the bed or the companion.
+        let _basin = bc_basin
+        if ( _p.image_xscale < 0 ) { _basin = bc_basin_left }
+        if ( _basin == -1 ) { return false }
+        let _phase = Clamp(Floor(_p.state_t / 5), 0, 6)
+        bc_rig.art = _basin
+        _bed.sprite_index = _basin
+        _bed.image_index = _phase * 6 + _fan
+    }
+}
+
+-- Native sleep words are drawn in the pet's GUI pass. Keep the anchor
+-- through that pass even if the mod's own GUI event runs first.
+bc_sleep_words = []
+bc_restore_words = func() {
+    let _i = 0
+    while ( _i < ArrayLength(bc_sleep_words) ) {
+        let _saved = bc_sleep_words[_i]
+        _i += 1
+        if ( StructGet(_saved.word, "dy") == _saved.height ) {
+            StructSet(_saved.word, "dy", 4)
+        }
+    }
+    if ( _i > 0 ) { bc_sleep_words = [] }
+}
+bc_raise_words = func(_p) {
+    if ( _p.state != "sleep" or _p.state_t <= 0 ) { return false }
+    if ( !IsArray(_p.says) ) { return false }
+    let _height = 11
+    if ( bc_sheet != undefined ) { _height = 31 }
+    let _i = 0
+    while ( _i < ArrayLength(_p.says) ) {
+        let _word = _p.says[_i]
+        _i += 1
+        if ( IsStruct(_word) and StructExists(_word, "text") and StructExists(_word, "dy") and StructExists(_word, "rise") ) {
+            let _text = StructGet(_word, "text")
+            if ( _text == "zZz" or _text == "ZzZ" ) {
+                if ( StructGet(_word, "dy") == 4 and StructGet(_word, "rise") == 28 ) {
+                    ArrayPush(bc_sleep_words, {word:_word, height:_height})
+                    StructSet(_word, "dy", _height)
+                }
+            }
+        }
+    }
+}

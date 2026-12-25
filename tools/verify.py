@@ -1,5 +1,6 @@
 """Read-only smoke test of every package, PNG header, frame and preview source."""
 import csv
+import hashlib
 import io
 import base64
 import configparser
@@ -19,10 +20,10 @@ stem = identity['name'].replace(' ', '-')
 page = (ROOT / 'Preview.html').read_text()
 review = json.loads(page.partition('const data=')[2].partition(';\nconst el=')[0])
 anims = 'idle run idle2 sleep sniff howl bark sit paw rollover playdead headshake headtilt'.split()
-def png(raw, count):
+def png(raw, count, width=34, height=17):
     assert raw[:8] == b'\x89PNG\r\n\x1a\n'
     w, h, bits, mode = struct.unpack_from('>IIBB',raw,16)
-    assert (w,h,bits,mode)==(34*count,17,8,6)
+    assert (w,h,bits,mode)==(width*count,height,8,6)
     data = bytearray()
     idx=8
     while idx<len(raw):
@@ -40,12 +41,13 @@ def png(raw, count):
     heights=[]
     cells=[]
     for frame in range(count):
-        block=[r[frame*34:(frame+1)*34] for r in alpha]
+        block=[r[frame*width:(frame+1)*width] for r in alpha]
         assert set(b''.join(block))=={0,255}
-        assert not any(r[0] or r[-1] for r in block)
-        heights.append(17-next(y for y,row in enumerate(block) if any(row)))
-        cells.append(tuple(rows[offset:offset+34*4] for offset in
-                           (y*span+1+frame*34*4 for y in range(h))))
+        if width==34:
+            assert not any(r[0] or r[-1] for r in block)
+        heights.append(h-next(y for y,row in enumerate(block) if any(row)))
+        cells.append(tuple(rows[offset:offset+width*4] for offset in
+                           (y*span+1+frame*width*4 for y in range(h))))
     return heights, any(alpha[-1]), cells
 
 def motion(frames, actor, stage):
@@ -130,6 +132,8 @@ for actor,atlas in review['atlas'].items():
     for stage in ['adult','youth']:
         frames={}
         for anim,row in atlas[stage].items():
+            if anim=='bed_sleep':
+                continue  # The taller hover strips are checked against the ZIP below.
             img=base64.b64decode(row['src'])
             height, grounded, frames[anim]=png(img,row['frames'])
             assert grounded,(actor,stage,anim)
@@ -165,6 +169,77 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
     expected.update(re.findall(r'file: "([^"]+\.png)"',init))
     expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
     expected.update(re.findall(r'"(items/[a-z_]+\.png)"',init))
+    expected.update(re.findall(r'"(home/[a-z-]+\.png)"',init))
+    assert (ROOT/'content/bunker.script').read_text() in init
+    assert 'ObjectAddScript("obj_player", "step_end_event"' in init
+    # Approved six-frame strips. Hash the actual bytes in the shared ZIP.
+    for size,w,h,digest in [
+        ('small',11,15,'926a6c326de0ebeea744e051de98c960e9816338e1817c2649cc6a4186aac1df'),
+        ('large',13,18,'e83647556ac92c70883d3d23b15010299cc07e6b4bcfd2de142da9180599ffd7')
+    ]:
+        image=z.read(root+f'home/digital-{size}.png')
+        assert hashlib.sha256(image).hexdigest()==digest, size
+        assert struct.unpack_from('>IIBB',image,16)==(w*6,h,8,6)
+        assert review['digital'][size]==dict(w=w,h=h,frames=6,fps=3,src=base64.b64encode(image).decode())
+        assert f'SpriteLoad("fishy_bc_digital_{size}", "home/digital-{size}.png", 6, false, {w//2}, {h-1})' in init
+        assert f'SpriteSetSpeed("fishy_bc_digital_{size}", 3 / 60)' in init
+    gpu=z.read(root+'home/gpu.png')
+    assert review['gpu']==dict(w=26,h=15,origin=[13,7],frames=6,fps=3,src=base64.b64encode(gpu).decode())
+    assert 'SpriteLoad("fishy_bc_gpu", "home/gpu.png", 6, false, 13, 7)' in init
+    assert 'SpriteSetSpeed("fishy_bc_gpu", 3 / 60)' in init
+    deck=png(gpu,6,26,15)[2]
+    assert len(set(deck))==6
+    assert len({tuple(row[3::4] for row in cell) for cell in deck})==1
+    for x in (2,14):
+        assert len({tuple(row[4*x:4*(x+10)] for row in cell[2:10]) for cell in deck})==3
+    basin=z.read(root+'home/gpu-basin.png')
+    assert review['basin']==dict(w=41,h=34,origin=[13,26],frames=42,src=base64.b64encode(basin).decode())
+    assert 'SpriteLoad("fishy_bc_gpu_basin", "home/gpu-basin.png", 42, false, 13, 26)' in init
+    phases=png(basin,42,41,34)[2]
+    left=z.read(root+'home/gpu-basin-left.png')
+    assert review['basin_left']==dict(w=41,h=34,origin=[28,26],frames=42,src=base64.b64encode(left).decode())
+    assert 'SpriteLoad("fishy_bc_gpu_basin_left", "home/gpu-basin-left.png", 42, false, 28, 26)' in init
+    left_phases=png(left,42,41,34)[2]
+    for i,cell in enumerate(phases):
+        assert tuple(row[:26*4] for row in cell[19:])==deck[i%6]
+        assert tuple(row[15*4:] for row in left_phases[i][19:])==deck[i%6]
+        # Above the deck the entire strip is bowl artwork. At deck height
+        # only the outer margin flips. The LED and fan pixels stay put.
+        for y,(right_row,left_row) in enumerate(zip(cell,left_phases[i])):
+            margin=41 if y<19 else 15
+            assert left_row[:4*margin]==b''.join(right_row[4*x:4*x+4] for x in range(40,40-margin,-1))
+    assert len({tuple(row[26*4:] for row in cell) for cell in phases[-6:]})==1
+    silver=bytes.fromhex('f3faffff')
+    heights=[min(y for y,row in enumerate(cell) if silver in row) for cell in phases[::6]]
+    assert heights[:5]==sorted(set(heights[:5])) and heights[5]<heights[4]==heights[6]
+    for actor,atlas in review['atlas'].items():
+        for age in stages:
+            name=f'fishy_bc_bed_{actor}_{age}'
+            path=f'home/{actor}-{age}.png'
+            source=atlas[age]['bed_sleep']
+            normal=atlas[age]['sleep']
+            assert source['frames']==normal['frames']==6 and source['fps']==normal['fps']==3
+            assert z.read(root+path)==base64.b64decode(source['src'])
+            assert (source['w'],source['h'],source['origin'])==(34,29,[17,28])
+            cells=png(z.read(root+path),6,34,29)[2]
+            assert len(set(cells))==6
+            curled=png(base64.b64decode(normal['src']),6)[2]
+            assert len(set(curled))>=3
+            if actor=='deepseek':
+                assert all(silver in b''.join(pose) for pose in curled)
+                assert all(silver not in b''.join(cell) for cell in cells)
+            for cell,pose,offset in zip(cells,curled,[2,1,0,0,1,2]):
+                # The floor nap makes room on the right for DeepSeek's bowl.
+                # On the GPU the same pose is centered, with no second bowl.
+                assert not any(any(row[3::4]) for row in cell[21:])
+                shift=3*4 if actor=='deepseek' else 0
+                for y,row in enumerate(pose):
+                    for x in range(0,23*4 if shift else len(row),4):
+                        if row[x+3]:
+                            assert cell[y+offset][x+shift:x+shift+4]==row[x:x+4]
+            assert f'SpriteLoad("{name}", "{path}", 6, false, 17, 28)' in init
+            assert f'SpriteSetSpeed("{name}", 3 / 60)' in init
+            assert f'bed_{age}: "{name}"' in init
     assert sorted(p for p in z.namelist() if not p.endswith('/'))==sorted(root+p for p in expected)
     assert 'Return Key' in mod['description'] and 'Solo and co-op.' in mod['description']
     assert 'test' not in mod['description'].lower()
@@ -206,7 +281,8 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
                          ('ItemConsumableSetFatigue',0),('ItemConsumableSetRadiation',0)]:
         assert f'{setter}("bc_token", {value})' in init, setter
     assert 'CraftingRecipeCreate(CraftingType_Food, Base_Module_None, 0, [["dog_food",1],["cat_food",1]], ["bc_token",2])' in init
-    assert 'CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["rags",1]], ["bc_return_key",1])' in init
+    assert 'ItemExists("scrap_material") and ItemExists("relay")' in init and '"rags"' not in init
+    assert 'CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["relay",1]], ["bc_return_key",1])' in init
     assert 'ItemSetPriceValue("bc_return_key", 90)' in init and 'ItemSetWeight("bc_return_key", 0.12)' in init
     assert init.count('bc_treat("')==4 and init.count('"tennis_ball"')==1
     assert init.count('ItemGrenadeSetThrowMax(')==1
@@ -256,4 +332,4 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
         for words in row.values():
             for s in words if isinstance(words,list) else [words]:
                 assert json.dumps(s) in init
-    print(f'Growth  {len(files)} strips / {count} frames  OK')
+    print(f'Growth  {len(files)} native strips / {count} frames + GPU bed + 8 hover strips + 2 Digital Poop strips  OK')

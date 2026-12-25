@@ -26,28 +26,36 @@ const pet = (id='claude') => ({
 })
 function game(local=1, id='claude') {
   const handlers = {}
+  const steps = {}
+  const instances=key=>({obj_pet_wolf:g.pets,obj_pet_poo:g.piles,obj_pet_bed:g.bed?[g.bed]:[]})[key]??[]
   const g = {
     local, pets:[pet(id)], player:{x:0,y:0}, hp:100, hour:12, active:false, hud:true,
     inv:false, bag:{}, stash:{}, stock:[], draws:[], prompts:0, sprites:new Set(),
+    piles:[], rates:{}, bed:undefined,
     EventAssignFunction(key,fn) { assert(!handlers[key], key); handlers[key] = fn },
+    ObjectAddScript(obj,key,fn) { assert.equal(obj,'obj_player'); assert(!steps[key]); steps[key]=fn },
+    step(phase) { steps['step_'+phase+'_event'](g.player) },
     TimerCreate(t,fn,repeat) { assert(t===0.25 && repeat && !g.timer); g.timer = fn },
     GameIsInHub:()=>g.room==='hub', GameIsInRaid:()=>g.room==='raid',
     CoopIsActive:()=>g.local>=0, CoopGetLocalSlot:()=>Math.max(0,g.local),
     CoopGetPlayerTeam:slot=>slot===3?1:0,
     CoopGetPlayerState:slot=>{assert.equal(slot,g.local);return g.state},
-    GetInstanceOfObject:key=>{assert.equal(key,'obj_pet_wolf');return g.pets[0]??-1},
-    ObjectGetAllInstances:()=>g.pets, ObjectGetName:i=>i,
-    InstanceExists:p=>g.pets.includes(p)||p===g.player,
+    GetInstanceOfObject:key=>instances(key)[0]??-1,
+    ObjectGetAllInstances:instances, ObjectGetName:i=>i,
+    InstanceExists:p=>g.pets.includes(p)||g.piles.includes(p)||p===g.player||!!(g.bed&&p===g.bed),
     PlayerExists:()=>!!g.player, PlayerGetHP:()=>g.hp, PlayerGetMaxHP:()=>100,
     EquipmentGet:key=>{assert.equal(key,'armor');return g.armor},
     StructExists:(o,k)=>Object.hasOwn(o,k), StructSet:(o,k,v)=>o[k]=v, StructGet:(o,k)=>o[k],
     IsString:s=>typeof s==='string', IsNumber:Number.isFinite, IsArray:Array.isArray,
+    IsStruct:s=>!!s && typeof s==='object' && !Array.isArray(s),
     ArrayPush:(a,v)=>a.push(v), ArrayLength:a=>a.length, StringReplace:(s,a,b)=>s.replace(a,b),
     TimeGetHour:()=>g.hour, EmissionIsActive:()=>g.active,
     InventoryIsOpen:()=>g.inv, HudGetIconRowEnd:()=>({visible:g.hud}),
     TraderExists:k=>k==='ud_keeper', bc_nina_stock:(k,n)=>g.stock.push([k,n]),
     InventoryItemCount:k=>g.bag[k]??0, StashItemCount:k=>g.stash[k]??0,
     SpriteLoad:s=>g.sprites.add(s), SpriteGet:s=>{assert(g.sprites.has(s));return s},
+    SpriteSetSpeed(s,speed) { assert(g.sprites.has(s)); g.rates[s]=speed },
+    Floor:Math.floor, StringEndsWith:(s,end)=>s.endsWith(end),
     view:{x:-316,y:-177,w:640,h:360}, mx:0, my:0, pad:false,
     CameraGetView:()=>g.view, MouseGuiX:()=>g.mx, MouseGuiY:()=>g.my, GamepadIsActive:()=>g.pad,
     Min:Math.min, Round:Math.round, Abs:Math.abs, Clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),
@@ -99,6 +107,191 @@ function game(local=1, id='claude') {
   return g
 }
 
+const pile = big => ({
+  object_index:'obj_pet_poo', x:31, y:27, depth:-27, big,
+  sprite_index:big?'bigpoo':'poo',image_number:2,image_speed:1,image_index:0.25
+})
+const sleeper = (id,youth=false) => ({
+  ...pet(id),in_bed:true,state:'sleep',image_index:2.6,image_number:6,image_speed:1,image_xscale:1,
+  anim_key:'mod_bc_'+id+'_01'+(youth?'_puppy':'')+'_sleep',sprite_index:'ground'
+})
+const roster=['deepseek','gpt','claude','gemini']
+const bedAtHome = () => ({
+  object_index:'obj_pet_bed',x:5,y:2,depth:18,carried:false,
+  sprite_index:'original_bed',image_speed:0,image_index:0,image_number:1
+})
+test('both digital sizes loop in two seconds for every species and age, even in Quiet',()=>{
+  for (const local of [-1,0,1]) for (const id of roster) for (const young of [true,false]) {
+    const g=game(local,id)
+    g.pets=[sleeper(id,young)]
+    g.bc_quiet=true
+    g.piles=[pile(false),pile(true),pile(false)]
+    const original=g.piles.map(p=>({...p}))
+    g.enter('hub')
+    for (const [i,p] of g.piles.entries()) {
+      const sprite='fishy_bc_digital_'+(p.big?'large':'small')
+      assert.deepEqual(p,{...original[i],sprite_index:sprite})
+      assert.equal(6/(g.rates[sprite]*60*p.image_speed),2)
+      p.image_number=6
+      p.image_index=5.25
+    }
+    g.tick(4)
+    assert(g.piles.every(p=>p.image_index===5.25))
+    g.pets=[pet('vanilla')]; g.tick()
+    for (const [i,p] of g.piles.entries()) {
+      assert.equal(p.sprite_index,original[i].sprite_index)
+      assert.equal(p.image_index,1.25)
+    }
+  }
+})
+
+test('native cleanup, new piles, register swaps, missing owner, room exit and unload',()=>{
+  const g=game()
+  g.enter('hub')
+  const cleaned=pile(false)
+  g.piles.push(cleaned);g.tick()
+  const digital=cleaned.sprite_index
+  assert.equal(digital,'fishy_bc_digital_small')
+  g.piles=[];g.tick()
+  assert.equal(g.piles.length,0)
+  g.piles=[pile(true),pile(false)];g.tick()
+  assert.equal(g.piles[1].sprite_index,digital)
+  g.pets=[pet('gemini')];g.tick()
+  assert.equal(g.piles[1].sprite_index,digital)
+  g.pets=[];g.tick()
+  assert.deepEqual(g.piles.map(p=>p.sprite_index),['bigpoo','poo'])
+  assert.equal(cleaned.sprite_index,digital)
+  g.pets=[pet()];g.tick()
+  assert.equal(g.piles[1].sprite_index,digital)
+  g.enter('raid')
+  assert.deepEqual(g.piles.map(p=>p.sprite_index),['bigpoo','poo'])
+  g.enter('hub');g.piles[0].sprite_index='foreign'
+  g.event('mod_unload')
+  assert.deepEqual(g.piles.map(p=>p.sprite_index),['foreign','poo'])
+})
+
+test('the GPU animates empty and carried, restoring placement state between draws even in Quiet',()=>{
+  for(const local of [-1,0,1]) {
+    const g=game(local)
+    g.bed=bedAtHome()
+    g.bc_quiet=true
+    g.enter('hub')
+    assert.equal(g.rates.fishy_bc_gpu,3/60)
+    for(let n=0;n<=120;n++) {
+      g.bed.carried=n>=60
+      if(g.bed.carried)g.bed.x++
+      const before={...g.bed}
+      g.step('end')
+      assert.deepEqual(g.bed,{...before,sprite_index:'fishy_bc_gpu',image_index:Math.floor(n/20)%6})
+      if(n%2)g.event('draw_gui')
+      g.step('begin');assert.deepEqual(g.bed,before)
+    }
+    for(const pets of [[],[pet('vanilla')],[pet(),pet()],[{...pet(),object_index:'obj_pet_puppet'}]]) {
+      g.pets=pets;g.tick();g.step('end')
+      assert.equal(g.bed.sprite_index,'original_bed')
+    }
+  }
+})
+
+test('a moved or replaced bed, room change and another animation leave no stale replacement',()=>{
+  const g=game()
+  g.bed=bedAtHome();g.enter('hub');g.step('end')
+  g.bed=bedAtHome();g.event('draw_gui')
+  assert.deepEqual(g.bed,bedAtHome())
+  g.step('end')
+  g.bed.sprite_index='other';g.bed.image_index=2
+  g.step('begin')
+  assert.equal(g.bed.sprite_index,'other');assert.equal(g.bed.image_index,2)
+  g.bed={...bedAtHome(),image_number:4}
+  g.step('end');assert.equal(g.bed.sprite_index,'original_bed')
+  g.bed=bedAtHome();g.step('end')
+  g.enter('raid');g.step('end');assert.deepEqual(g.bed,bedAtHome())
+})
+
+test('only actual bed sleep gets a hover strip during world drawing, with the native clock intact',()=>{
+  for (const id of roster) for (const young of [true,false]) {
+    const g=game(1,id)
+    const p=sleeper(id,young)
+    g.pets=[p];g.bed=bedAtHome();g.enter('hub')
+    const before={...p}
+    const bed='fishy_bc_bed_'+id+(young?'_youth':'_adult')
+    g.step('end')
+    assert.equal(g.bed.sprite_index,id==='deepseek'?'fishy_bc_gpu_basin':'fishy_bc_gpu')
+    assert.deepEqual(p,{...before,sprite_index:bed})
+    assert.equal(g.rates[bed],3/60)
+    g.event('draw_gui');assert.deepEqual(p,before);assert.deepEqual(g.bed,bedAtHome())
+    g.step('end');g.step('begin');assert.deepEqual(p,before);assert.deepEqual(g.bed,bedAtHome())
+    g.step('end');g.event('mod_unload');assert.deepEqual(p,before);assert.deepEqual(g.bed,bedAtHome())
+  }
+})
+
+test('the bowl follows DeepSeek’s facing through the drop and stays down through fan and hover loops',()=>{
+  for(const local of [-1,0,1]) for(const young of [false,true]) for(const facing of [-1,1]) {
+    const g=game(local,'deepseek'),p=sleeper('deepseek',young)
+    g.pets=[p];g.bed=bedAtHome();g.enter('hub')
+    p.image_xscale=facing
+    const art=dir=>dir<0?'fishy_bc_gpu_basin_left':'fishy_bc_gpu_basin'
+    for(let i=0;i<360;i++) {
+      p.state_t=i
+      p.image_index=(i/20)%6
+      g.step('end')
+      assert.equal(g.bed.sprite_index,art(facing))
+      assert.equal(p.image_xscale,facing)
+      assert.equal(g.bed.image_index,6*Math.min(6,Math.floor(i/5))+Math.floor(i/20)%6)
+      assert.equal(p.image_index,(i/20)%6)
+      g.step('begin');assert.deepEqual(g.bed,bedAtHome())
+    }
+    p.state='idle';g.step('end');assert.equal(g.bed.sprite_index,'fishy_bc_gpu')
+    g.step('begin');p.state='sleep';p.state_t=1;p.image_xscale=-facing;g.step('end')
+    assert.equal(g.bed.sprite_index,art(-facing));assert(g.bed.image_index<6)
+    g.step('begin');g.bed.carried=true;g.step('end')
+    assert.equal(g.bed.sprite_index,'fishy_bc_gpu');assert.equal(p.sprite_index,'ground')
+  }
+})
+
+test('raise only native sleep words for the GUI pass and restore them before simulation or unload',()=>{
+  for(const local of [-1,0,1]) for(const inBed of [true,false]) {
+    const g=game(local),p=sleeper('claude')
+    const word=text=>({text,dx:-1,t:42,rise:28,dy:4,col:15122090})
+    p.in_bed=inBed
+    p.says=[word('ZzZ'),word('zZz'),word('hello'),{...word('ZzZ'),rise:46},{...word('zZz'),dy:5},'other',{}]
+    const before=JSON.stringify(p.says)
+    g.pets=[p];g.bed=bedAtHome();g.enter('hub');g.bc_quiet=true
+    const height=inBed?31:11
+    g.step('end');g.event('draw_gui')
+    assert.deepEqual(p.says.slice(0,5).map(w=>w.dy),[height,height,4,4,5])
+    g.step('begin');assert.equal(JSON.stringify(p.says),before)
+    g.step('end');g.event('mod_unload');assert.equal(JSON.stringify(p.says),before)
+    g.enter('hub');g.step('end');p.says[0].dy=50;g.step('begin')
+    assert.equal(p.says[0].dy,50)
+    p.state='idle';g.step('end');assert.equal(p.says[1].dy,4)
+    g.step('begin');g.pets=[{...p,state:'sleep',species_id:'dog'}];g.tick();g.step('end')
+    assert.equal(p.says[1].dy,4)
+  }
+})
+
+test('ground naps, carried or distant beds, transitions and non-owners keep their own art',()=>{
+  const g=game(0)
+  g.enter('hub')
+  for(const [p,b] of [
+    [{...sleeper('gpt'),in_bed:false},{}],
+    [sleeper('claude'),null],[sleeper('claude'),{carried:true}],
+    [sleeper('claude'),{x:18}],[sleeper('vanilla'),{}],
+    [{...sleeper('deepseek'),anim_key:'wolf_run'},{}],
+    [{...sleeper('deepseek'),state:'go_bed'},{}],
+    [{...sleeper('gemini'),object_index:'obj_pet_puppet'},{}]
+  ]) {
+    g.pets=[p];g.bed=b && {...bedAtHome(),...b}
+    g.tick();g.step('end');assert.equal(p.sprite_index,'ground');g.step('begin')
+  }
+  const p=sleeper('gpt')
+  g.pets=[p];g.tick();g.step('end')
+  assert.notEqual(p.sprite_index,'ground')
+  p.sprite_index='waking'
+  g.event('draw_gui');assert.equal(p.sprite_index,'waking')
+  g.enter('raid');g.step('end');assert.equal(p.sprite_index,'waking')
+})
+
 test('solo, host and guest use only a unique local mod pet, including at draw time',()=>{
   for (const local of [-1,0,2]) {
     const g=game(local)
@@ -133,7 +326,7 @@ test('solo, host and guest use only a unique local mod pet, including at draw ti
   }
 })
 
-test('overhead text tracks the pet and zoom, yields to aim, cursor and native speech, then fades',()=>{
+test('overhead text stays above the native path, tracks the pet and zoom, yields to the cursor and fades',()=>{
   const g=game()
   const p=g.pets[0], view=g.view
   g.enter('raid')
@@ -144,6 +337,7 @@ test('overhead text tracks the pet and zoom, yields to aim, cursor and native sp
   p.image_alpha=1;g.tick()
   const a=g.expect('rain')
   assert(Math.abs(a.x+g.StringWidth(a.s,a.z)/2-960)<1 && a.y<486 && a.alpha===1)
+  assert(a.y+g.StringHeight(a.s,a.z) <= (p.y-14-view.y)*1080/view.h-79)
   p.x+=10;p.z=3
   const b=g.expect('rain')
   assert.equal(b.x-a.x,30);assert.equal(b.y-a.y,-9)
@@ -154,13 +348,46 @@ test('overhead text tracks the pet and zoom, yields to aim, cursor and native sp
   g.mx=c.x-38;assert.equal(g.expect('rain').alpha,0.5)
   g.pad=true;assert.equal(g.expect('rain').alpha,1)
   g.hud=false;g.expect();g.hud=true
-  p.says=['native'];g.expect();p.says=[]
   p.x=-160;g.expect();p.x=-156;assert.equal(g.expect('rain').x,8)
   p.x=14;g.tick(10)
   const d=g.expect('rain')
   assert(d.y<c.y && d.alpha<1)
   g.tick(2);g.expect()
   g.enter('hub');g.view=undefined;p.x=4;g.choose('quiet');g.expect('quiet')
+})
+
+test('native speech retires a visible caption, while fresh events wait or expire without writing says',()=>{
+  for(const local of [-1,0,1]) {
+    const g=game(local),p=g.pets[0]
+    g.enter('raid')
+    g.event('weather_changed','sun_1','rain_1');g.expect('rain')
+    p.says=Object.freeze(['native']);g.expect()
+    p.says=[];g.expect();assert.equal(g.bc_show,undefined)
+    p.says=Object.freeze(['native'])
+    g.event('weather_changed','rain_1','snow_1');g.tick(6);g.expect()
+    p.says=[];assert.equal(g.expect('snow').alpha,1)
+    p.state='howl';g.expect();p.state='idle';g.expect()
+    p.says=Object.freeze(['native'])
+    g.event('weather_changed','snow_1','rain_2');g.tick(16)
+    p.says=[];g.expect()
+  }
+})
+
+test('urgent or related lines take over on the next draw with a fresh rise and fade',()=>{
+  const g=game()
+  g.enter('raid')
+  g.event('weather_changed','sun_1','rain_1')
+  const start=g.expect('rain')
+  g.tick(11);assert(g.expect('rain').alpha<1)
+  g.hp=30;g.event('player_damaged',g.player,70,30)
+  const urgent=g.expect('player_damaged')
+  assert.equal(urgent.alpha,1);assert.equal(start.y,urgent.y)
+  g.event('extraction_started',g.player,73,7)
+  g.expect('player_damaged')
+  g.tick(10);g.expect('player_damaged')
+  g.hp=80;g.event('player_healed',g.player,50,80)
+  assert.equal(g.expect('player_healed').alpha,1)
+  g.tick(12);g.expect()
 })
 
 test('manual answers, inventory counts, private mute, menu failures and speaker swaps',()=>{
@@ -188,7 +415,7 @@ test('manual answers, inventory counts, private mute, menu failures and speaker 
   assert.equal(g.bc_picker,-1)
 })
 
-test('themed purchases win a single batch after menus, with a two-remark visit cap',()=>{
+test('themed purchases win a single batch after menus and a third distinct remark can play',()=>{
   for(const [id,item] of Object.entries({deepseek:'bc_tuna_rice',gpt:'bc_reset_card',claude:'bc_book',gemini:'bc_tpu'})) {
     const g=game(1,id)
     g.enter('hub');g.inv=true
@@ -199,7 +426,7 @@ test('themed purchases win a single batch after menus, with a two-remark visit c
     g.inv=false;g.hud=false;g.tick();g.expect()
     g.hud=true;g.tick();g.expect('buy_treat')
     g.tick(80);g.event('craft_completed',item,1);g.tick(3);g.expect('craft_treat')
-    g.tick(80);g.event('craft_completed','bc_token',2);g.tick(4);g.expect()
+    g.tick(80);g.event('craft_completed','bc_token',2);g.tick(4);g.expect('craft_pair')
   }
   for (const [item,n,craft,line] of [['bc_token',4,true,'craft_wafer'],['bc_token',2,false,'buy_wafer'],
       ['bc_return_key',1,true,'get_key'],['bc_tpu',1,false,'other_treat']]) {
@@ -213,6 +440,31 @@ test('themed purchases win a single batch after menus, with a two-remark visit c
   g.event('craft_completed','bc_token',2);g.tick(124);g.inv=false;g.tick();g.expect()
   g.event('craft_completed','bc_token',2);g.event('craft_completed','bc_token',2)
   g.tick(3);g.expect('craft_wafer')
+})
+
+test('all seven bunker triggers can play once each, 20 seconds apart, across speaker swaps',()=>{
+  const g=game()
+  g.enter('hub')
+  const events=[
+    ['buy_wafer','bc_token',1],['craft_wafer','bc_token',4],['craft_pair','bc_token',2],
+    ['get_key','bc_return_key',1],['buy_treat','bc_book',1],['craft_treat','bc_book',1],
+    ['other_treat','bc_tpu',1]
+  ]
+  const act=([line,item,qty])=>{
+    g.event(line.startsWith('craft')?'craft_completed':'item_bought',item,qty,'ud_keeper')
+    g.tick(3)
+  }
+  act(events[0]);g.expect('buy_wafer')
+  g.tick(76);act(events[1]);g.expect() // 19.75 s
+  g.tick(1);act(events[1]);g.expect('craft_wafer')
+  for(const e of events.slice(2)) {
+    g.tick(77);act(e);g.expect(e[0]) // exactly 20 s
+  }
+  for(const e of events) {
+    g.tick(80);act(e);g.expect()
+  }
+  g.pets=[pet('deepseek')];g.tick();act(events[0]);g.expect()
+  g.enter('raid');g.enter('hub');act(events[0]);g.expect('buy_wafer')
 })
 
 test('a hidden HUD defers speech, stale purchases and repeated lines are dropped',()=>{
@@ -250,11 +502,31 @@ test('only a successful local retry survives one immediate hub transition',()=>{
   }
   g.enter('raid');retry(g)
   g.event('extraction_cancelled',g.player,73,7);g.event('extraction_started',g.player,73,7)
-  g.tick();g.expect();g.exit();assert.equal(g.bc_story,'')
+  g.tick();g.expect('extraction_started');g.exit();assert.equal(g.bc_story,'')
   g.enter('raid');retry(g);g.event('raid_extracted',g.player,7)
   g.pets=[];g.enter('hub');g.tick(35);g.pets=[pet()];g.tick();assert.equal(g.bc_story,'')
   g.enter('raid');retry(g);g.event('raid_extracted',g.player,7)
   g.pets=[pet('gpt')];g.enter('hub');assert.equal(g.bc_story,'')
+})
+
+test('every distinct countdown and abort can speak, ignoring duplicate and mismatched events',()=>{
+  for(const local of [-1,0,1]) {
+    const g=game(local,'gemini')
+    g.enter('raid')
+    const start=(n)=>g.event('extraction_started',g.player,n,7)
+    const abort=(n)=>g.event('extraction_cancelled',g.player,n,7)
+    abort(8);g.expect()
+    for(const [i,n] of [8,8,8,9,9].entries()) {
+      start(n);g.expect(i===1?'extraction_retry':'extraction_started')
+      start(n);abort(n+1);assert.equal(g.bc_attempts,i+1)
+      g.tick(12);g.expect()
+      start(n);g.expect()
+      abort(n);g.expect('extraction_cancelled')
+      g.tick(12);abort(n);g.expect()
+    }
+    g.enter('raid');start(8);abort(8);start(9);abort(8)
+    g.expect('extraction_started');g.exit();assert.equal(g.bc_story,'')
+  }
 })
 
 test('host and guest hear opposite sides, pairing one slot and excluding stale revives',()=>{
@@ -385,8 +657,12 @@ test('no initial night or emission, guest weather deduplication and emission pri
   g.active=true;g.tick();g.expect('emission')
   g.tick(81);g.expect()
   g.active=false;g.hour=12;g.tick()
-  g.hour=21;g.tick();g.expect()
-  weather('rad_rain_2','rain_3');g.expect()
+  g.hour=21;g.tick();g.expect('night')
+  g.hour=5;g.tick();g.expect()
+  weather('rad_rain_2','rain_3');g.expect('rain')
+  weather('rain_3','sun_1');g.expect('weather_changed')
+  weather('sun_1','rain_1');g.expect('rain')
+  g.tick(12);weather('rain_1','rain_2');g.expect()
   g.active=true;g.tick();g.expect('emission')
   g.enter('raid');g.active=false;g.hour=12;g.tick()
   g.event('weather_changed','sun_1','rain_1')

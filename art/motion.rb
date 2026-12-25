@@ -72,7 +72,7 @@ module Motion
       'idle'=>[5,idle],
       'run'=>[14,run],
       'idle2'=>[(special.size/1.5).ceil,special],
-      'sleep'=>[3,[curled,curled,curled.merge(breath:true),curled.merge(breath:true),curled,curled]],
+      'sleep'=>[3,6.times.map{|i| {nap:i}}],
       'sniff'=>[6,[0,1,2,3,2,3,1,0].map{|i| {bow:i,lean:i/2,item: :none,blink:i==3}}],
       'howl'=>[10,howl(name)],
       'bark'=>[12,alert(name)],

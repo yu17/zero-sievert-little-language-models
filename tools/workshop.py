@@ -84,6 +84,11 @@ def payload(ids):
             all(f'{k}: {json.dumps(v)}' in init for k,v in lines.items()) and
             all(f'{k}: {json.dumps(v[0])}' in init for k,v in labels.items()),
             'Missing or outdated companion commentary. Rebuild the standard ZIP.')
+    home = re.findall(r'"(home/[a-z-]+\.png)"',init)
+    require((ROOT/'content/bunker.script').read_text() in init and len(set(home))==13 and
+            {'home/gpu.png','home/gpu-basin.png','home/gpu-basin-left.png'}.issubset(home) and
+            all(MOD+'/'+name in files for name in home),
+            'Missing or outdated bunker artwork. Rebuild the standard ZIP.')
     # Retain the exact strings the game wrote, including the decimal suffix.
     footer = '[leave blank]\n' + ''.join(f'{k}="{ids[k]}"\n' for k in ('workshop_id', 'author_id'))
     files[key] = files[key].rstrip() + b'\n' + footer.encode()

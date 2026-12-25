@@ -44,11 +44,13 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 
 **v0.4.2 is on Steam Workshop.** Co-op playtesting passed before upload. The release adds six items and shortens each companion’s reach when running, plus Gemini’s reach during her star idle.
 
-**v0.4.3 is in development.** In the bunker, approach your idle companion and choose **Check in**. Ask about supplies or a memorable last raid, or choose **Quiet** to mute extra comments until you select **Talkative** or reload the mod. She can notice a gift from Nina, an interrupted extraction, a rescue or a change of weather. Automatic lines float above your companion and fade near the cursor. Check-in replies keep the portrait panel. Both are visible only to the owner, including in co-op. The mod uses fixed English lines offline. The first manual check confirmed the picker and Quiet/Talkative controls. The item rebalance and co-op reactions still need live testing.
+**v0.4.3 is in development.** In the bunker, approach your idle companion and choose **Check in**. Ask about supplies or a memorable last raid, or choose **Quiet** to mute extra comments until you select **Talkative** or reload the mod. She can notice a gift from Nina, an interrupted extraction, a rescue or a change of weather. Automatic lines float above your companion and fade near the cursor. Check-in replies keep the portrait panel. Both are visible only to the owner, including in co-op. The mod uses fixed English lines offline. Manual testing confirmed the picker, Quiet/Talkative controls and overhead text. Each of the seven shopping and crafting reactions can play once per bunker visit, with a 20-second gap between remarks.
 
-In raids, companions can warn again after a fresh injury, armor damage, a squadmate going down or another emission. Health warnings start at 35% or lower and need recovery to at least 65% before they can repeat, with 30 seconds between warnings. Armor warnings start at 75% or lower and reset at 85%. See [dialogue timing and co-op behavior](design/coop-reactions.md).
+In raids, companions can warn again after a fresh injury, armor damage, a squadmate going down or another emission. Each new change of weather, nightfall, extraction countdown or abort can trigger a line. Health warnings start at 35% or lower and need recovery to at least 65% before they can repeat, with 30 seconds between warnings. Armor warnings start at 75% or lower and reset at 85%. See [all 32 dialogue triggers and limits](design/dialogue-pacing.md) and [co-op behavior](design/coop-reactions.md).
 
-The [v0.4.3 workbench recipes](design/kit.html) use cheaper ingredients. One Dog Food and one Tuna Cat Food make two Token Wafers. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
+The [GPU bed](design/bed-studies/gpu-bed.gif) has two spinning fans. Adults and youths curl up on their folded arms for a nap. On the GPU they hover above the fans, with “Zzz” higher overhead. DeepSeek’s steel bowl drops on the side she faces, bounces once and stays on the floor until she wakes. [Digital Poop](design/digital/digital-poop.gif) replaces the two cleanup sprites for all four companions at both ages. Switching to a regular pet restores the original artwork. The original bed animation test and Digital Poop worked in live play. The revised poses, bowl landing and sleep lettering still need a live check.
+
+In the [v0.4.3 workbench recipes](design/kit.html), one Dog Food and one Tuna Cat Food make two Token Wafers. One Scrap Material and one Relay make a Return Key under **Extras**. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
 
 The text now reflects the new food and toys. Claude’s Book has a dedicated English label to avoid a conflict with the game’s lowercase translation. The [bilingual text review](design/dialogue.html#new) includes the new lines and menu labels. Simplified Chinese remains a review draft.
 
@@ -58,11 +60,12 @@ In v0.4.2, buy a **Token Wafer** and a **Return Key** from Nina, or craft them a
 
 ## Explore or build
 
-Download the [sprite preview](Preview.html) or [voice player](design/voices/index.html) and open the HTML file locally. Both work offline. The preview includes animation studies, such as DeepSeek’s falling bowl, that are outside the standard mod.
+Download the [sprite preview](Preview.html) or [voice player](design/voices/index.html) and open the HTML file locally. Both work offline. The preview includes animation studies, such as DeepSeek’s separate damage reaction, that are outside the standard mod.
 
 | To edit | Start here |
 | --- | --- |
 | Pixel art and animation | [Adults](art/adult.rb), [youths](art/youth.rb), [poses](art/pose.rb), [timing](art/motion.rb) |
+| Bunker visuals | [Sleep poses](art/sleep.rb), [GPU bed and hovering](art/bed_sleep.rb), [Digital Poop](art/digital.rb), [local sprite handling](content/bunker.script), [frame reference](design/digital/six-frames.png) |
 | Behavior and dialogue | [Species settings](content/characters.json), [native lines](content/words.json), [commentary](content/context.json), [check-in labels](content/checkin.json), [event handlers](content/observations.script) |
 | Sound | [Sound groups](content/voices.json), [synthesizer](tools/voice_study.py) |
 | Packaging | [Build script](build.rb), [verification](tools/verify.py) |

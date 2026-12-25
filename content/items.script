@@ -77,14 +77,14 @@ if ( ItemExists("paper") ) {
 bc_treat("bc_tpu", "cat_treat", "TPU", "Gemini asked for chips. This is what she meant.", "fishy_bc_tpu", "items/tpu.png", CraftingType_Extras, [["cat_treat",1]], 0.05, -3)
 
 -- All four companions share one fetch toy. The original tennis ball stays available.
-if ( ItemExists("scrap_material") and ItemExists("rags") ) {
+if ( ItemExists("scrap_material") and ItemExists("relay") ) {
     if ( bc_copy_throwable("bc_return_key", "tennis_ball", "Return Key", "A rubber keycap. Throw it and hope the name checks out.", "fishy_bc_return", "items/return.png") ) {
         SpriteLoad("fishy_bc_return_flight", "items/return_flight.png", 1, false, 4, 4)
         ItemSetSpriteIngame("bc_return_key", "fishy_bc_return_flight")
         ItemSetPriceValue("bc_return_key", 90)
         ItemSetWeight("bc_return_key", 0.12)
         ItemGrenadeSetThrowMax("bc_return_key", 190)
-        CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["rags",1]], ["bc_return_key",1])
+        CraftingRecipeCreate(CraftingType_Extras, Base_Module_None, 0, [["scrap_material",1],["relay",1]], ["bc_return_key",1])
     }
 }
 

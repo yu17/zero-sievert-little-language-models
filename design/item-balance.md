@@ -1,6 +1,6 @@
 # Little Language Models · Item balance for v0.4.3
 
-The [v0.4.3 settings](#v043-settings) use the same restock quantities as v0.4.2. The comparison uses ZERO Sievert Steam build 27628304.
+The [v0.4.3 settings](#v043-settings) use the same restock quantities as v0.4.2. The original comparison uses ZERO Sievert Steam build 27628304. The Return Key recipe was revised on build 27653889.
 
 ## Before the balance update
 
@@ -46,11 +46,11 @@ The six IDs, workbench tabs, two-wafer output, four edible treats, artwork, stac
 | Limit Reset Card | 150 | Paper + 2 Scrap Material → 1 | 130 + 2 × 10 | 0 / −1 | +10 / +2 | 4 |
 | Book | 150 | Paper + Nail → 1 | 130 + 20 | 0 / −2 | +10 / +2 | 4 |
 | TPU | 150 | Cat Treat → 1 | 150 | 0 / −3 | +10 / +2 | 4 |
-| Return Key | 90 | Scrap Material + Rags → 1 | 10 + 80 | Inedible | +20 fun from fetch | 2 |
+| Return Key | 90 | Scrap Material + Relay → 1 | 10 + 220 | Inedible | +20 fun from fetch | 2 |
 
 - The wafer recipe preserves two meals, 1 kg of weight, 120 total pet hunger and 10 fun. It also keeps the two-wafer crafting joke. The hunter gets 8 hunger from the pair, below a single loaf of bread. Fatigue and radiation are explicitly zero on the copy.
 - Uniform treat pricing keeps training cost independent of personality. Scrap makes the card, a nail binds the book and Gemini gets a crunchy cat treat. The three nonfood jokes cost a little water. None grants a skill, health, stamina or account benefit.
-- The reusable key stays heavier and shorter-ranged than the stock ball. A price of 90 matches the existing recipe.
+- The reusable key stays heavier and shorter-ranged than the stock ball. Rags (破布) has a barter definition but no other explicit crafting or loot reference in the checked game data. A Relay (继电器) can be looted. The new inputs total 230 in base value, so Nina’s 90-rouble key is cheaper.
 - Nina keeps 8 wafers, 4 of each treat and 2 Return Keys per base restock. Total hunter hunger restored by a full batch of the six custom items falls from 176 to 48. Their total base value falls from 7,800 to 3,620 roubles.
 
 ## In-game checks
