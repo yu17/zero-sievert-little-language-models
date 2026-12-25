@@ -4,7 +4,7 @@ Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise her in the bunker, pl
 
 ![DeepSeek in a steel bowl, ChatGPT with dragon horns, Claude with her ledger and Gemini with a star. Adults above, youths below.](design/comparison.png)
 
-**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Manual ZIP v0.4.2](dist/Little-Language-Models-growth-v0.4.2.zip) · [Source on GitHub](https://github.com/yu17/zero-sievert-little-language-models) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
+**[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Download manual ZIP v0.4.3](https://github.com/yu17/zero-sievert-little-language-models/raw/main/dist/Little-Language-Models-growth-v0.4.3.zip) · [Source on GitHub](https://github.com/yu17/zero-sievert-little-language-models) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
 
 **Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). English dialogue. Solo and co-op.
 
@@ -25,7 +25,7 @@ The four companions have 820 frames of pixel animation across both ages, plus ne
 
 **Upgrading from a version older than v0.4.2?** The Workshop listing stays the same. The install folder is now `Little Language Models/` and the in-game mod ID is `fishy.littlelanguagemodels`. Back up your save first. Earlier mod data may not carry over, and older saves may report “Mods are off”. Move any earlier manual copy out of `Mods/` and enable only the new copy before loading.
 
-Choose one installation method per player. For co-op, everyone needs the DLC and the same build enabled. When testing an upcoming version, use the matching manual ZIP for guests.
+Choose one installation method per player. For co-op, everyone needs the DLC and the same version enabled. Workshop and manual installations of v0.4.3 can play together.
 
 ### Steam Workshop (recommended)
 
@@ -38,13 +38,13 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 1. Close the game. If you're switching from the Workshop, unsubscribe first.
 2. Extract the manual ZIP linked above. In Steam, choose **ZERO Sievert → Manage → Browse local files**.
 3. Move any older manual copy out of `Mods/`, then copy the extracted mod folder into `Mods/`. Check for `ZERO Sievert/Mods/Little Language Models/meta.ini`.
-4. Launch the game, enable the installed version in **Mods → Installed** and visit Nina in the bunker.
+4. Launch the game, enable **Little Language Models v0.4.3** in **Mods → Installed** and visit Nina in the bunker.
 
 ## Release status
 
-**v0.4.2 is on Steam Workshop.** Co-op playtesting passed before upload. The release adds six items and shortens each companion’s reach when running, plus Gemini’s reach during her star idle.
+**v0.4.3 is available on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958) and as a [manual ZIP](dist/Little-Language-Models-growth-v0.4.3.zip).** Co-op playtesting passed. Both versions contain the same gameplay files.
 
-**v0.4.3 passed co-op playtesting and is ready for Workshop upload.** [English release notes](releases/v0.4.3/release-notes-en.txt) · [简体中文更新日志](releases/v0.4.3/release-notes-zh-Hans.txt)
+[English release notes](releases/v0.4.3/release-notes-en.txt) · [简体中文更新日志](releases/v0.4.3/release-notes-zh-Hans.txt)
 
 The [GPU bed](design/bed-studies/gpu-bed.gif) has two spinning fans. Adults and youths curl up on their folded arms for a nap. On the GPU they hover above the fans, with “Zzz” higher overhead. DeepSeek’s steel bowl drops on the side she faces, bounces once and stays on the floor until she wakes. [Digital Poop](design/digital/digital-poop.gif) replaces the two cleanup sprites for all four companions at both ages. Switching to a regular pet restores the original artwork.
 
@@ -54,7 +54,10 @@ Buy all six items from Nina or craft them without upgrading the workbench. Nina 
 
 Choose **Check in** in the bunker to count supplies, ask about the last raid or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [bilingual text review](design/dialogue.html#new). Only English ships in the mod.
 
-**v0.4.1 was released under the original title** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
+### Previous releases
+
+- **v0.4.2** added six items and shortened each companion’s reach when running, plus Gemini’s reach during her star idle.
+- **v0.4.1** shipped under the original title and updated discovery tags, co-op metadata and credits.
 
 ## Explore or build
 
