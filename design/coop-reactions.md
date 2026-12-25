@@ -1,6 +1,6 @@
 # Little Language Models · Companion interactions for v0.4.3
 
-**v0.4.3 development build · revised pacing awaiting live checks** · ZERO Sievert · Steam build 27653889 · Mod API 5
+**v0.4.3 · co-op playtest passed** · ZERO Sievert · Steam build 27653889 · Mod API 5
 
 When you cancel your first extraction countdown, Claude observes “A bold interpretation of ‘stay’.” If you restart at the same exit, she says “Let’s finish this sentence.” Back in the bunker, ask her about the raid and she answers “Two attempts. One exit. Filed.” A normal save load never earns that line.
 
@@ -107,7 +107,9 @@ Defer custom pathfinding or combat, automatic item use, new tricks, long-term me
 
 Run `ruby build.rb`, then `node tools/test_commentary.js` and `python3 tools/test_workshop.py`. The replay fixture translates the small Catspeak subset used in the packaged handlers to JavaScript, with a simulated Mod API. It exercises all 32 situations and checks the resulting draws. The Workshop tests use temporary profiles. Neither test runs the game.
 
-## Live checks still pending
+## Live regression checklist
+
+The author accepted the v0.4.3 co-op playtest. The scenarios below are repeatable checks for future builds.
 
 | Scenario | Pass condition |
 | --- | --- |
@@ -121,4 +123,4 @@ Run `ruby build.rb`, then `node tools/test_commentary.js` and `python3 tools/tes
 
 ## Evidence
 
-The [official ZERO Sievert announcements](https://steamcommunity.com/app/1782120/announcements/) cover the mod API extension and companion update. For callback scope and timing the primary references here are the installed **Modding Documentation** pages **Co-op → Events and Where They Fire**, **Co-op → UI Hooks**, **Event Hooks → Game Events**, **Mod API 5 → Pets and Pickers**, and the individual functions above. The bundled documentation header says 1.5.1. Initial research used Steam build 27578822. The latest speech placement check used 27653889. The object and state names come from read-only inspection of the bundled VM. They still need a live host-and-guest check.
+The [official ZERO Sievert announcements](https://steamcommunity.com/app/1782120/announcements/) cover the mod API extension and companion update. For callback scope and timing the primary references here are the installed **Modding Documentation** pages **Co-op → Events and Where They Fire**, **Co-op → UI Hooks**, **Event Hooks → Game Events**, **Mod API 5 → Pets and Pickers**, and the individual functions above. The bundled documentation header says 1.5.1. Initial research used Steam build 27578822. The latest speech placement check used 27653889. The object and state names come from read-only inspection of the bundled VM. Recheck them on host and guest after game updates.

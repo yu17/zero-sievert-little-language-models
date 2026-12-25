@@ -1,0 +1,9 @@
+Little Language Models v0.4.3 · A GPU for a bed
+
+• All four companions have new sleep animations at both ages. They curl up above the spinning fans of a GPU bed. DeepSeek’s steel bowl slips off, bounces once and lands on the side she’s facing.
+• Digital Poop adds two sizes of animated pixel glitches. Cleanup works as before. Switch to a regular pet to restore the original sprites.
+• Rebalanced all six items. Base prices are 130 roubles per Token Wafer, 150 per treat and 90 per Return Key. Nina’s stock quantities are unchanged.
+• Dog Food + Tuna Cat Food makes two wafers. Scrap Material + Relay makes a Return Key. All four treats have new recipes. Wafers now give hunters +4 hunger and −3 hydration. Even the Book and TPU are edible.
+• Choose Check in to count supplies, revisit the last raid or switch between Quiet and Talkative. Only you see your companion’s extra remarks and replies in co-op.
+
+For co-op, update everyone to v0.4.3 and keep one copy per player.

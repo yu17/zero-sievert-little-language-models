@@ -1,6 +1,6 @@
 # Little Language Models for ZERO Sievert
 
-Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise a companion in the bunker, take her on raids and find out what she thinks of the twelve forks in your backpack.
+Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise her in the bunker, play fetch and take her on raids. Each of the four has custom pixel art and animations as a youngster and as an adult.
 
 ![DeepSeek in a steel bowl, ChatGPT with dragon horns, Claude with her ledger and Gemini with a star. Adults above, youths below.](design/comparison.png)
 
@@ -10,20 +10,20 @@ Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise a companion in the bu
 
 ## Meet the companions
 
-| Companion | In her own words | Speed | Prey pursuit |
-| --- | --- | ---: | ---: |
-| DeepSeek · whale with a steel bowl | “I can make the rice balls lighter.” | 0.85× | 25% |
-| ChatGPT · protective dragon | “Ow! I said 'likely'.” | 1.00× | 55% |
-| Claude · sharp-tongued quartermaster | “Twelve forks. Two people.” | 0.95× | 35% |
-| Gemini · star cat and radio scout | “Next stop, everywhere!” | 1.20× | 70% |
+| Companion | Animation | Treat | Speed | Prey pursuit |
+| --- | --- | --- | ---: | ---: |
+| DeepSeek · whale | Takes off her steel bowl and holds it out | Tuna Rice Ball | 0.85× | 25% |
+| ChatGPT · protective dragon | Flares her wings on alert | Limit Reset Card | 1.00× | 55% |
+| Claude · sharp-tongued quartermaster | Checks her ledger | Book | 0.95× | 35% |
+| Gemini · star cat and radio scout | Hops after a floating star | TPU | 1.20× | 70% |
 
 Each companion starts young and stays in the bunker for **eight in-game days**. Adults can join raids. Switch companions at Nina’s Pet Register and take one along at a time. Speed is relative to the game's base setting. Pursuit is the chance to chase eligible small prey when Hunt mode allows it. It has no effect on attack damage.
 
-The mod adds four species with 820 animation frames, 153 written English lines and 38 original nonverbal voice clips. The game chooses reactions to events such as spotting danger, getting hurt, eating or carrying too much. The mod runs locally without a language model, API key or network requests.
+The four companions have 820 frames of pixel animation across both ages, plus new GPU bed animations and 38 original nonverbal voice clips. They react to danger, injuries, treats and more. The mod runs locally without a language model, API key or network requests.
 
 ## Install
 
-**Upgrading to v0.4.2?** The Workshop listing stays the same. The install folder is now `Little Language Models/` and the in-game mod ID is `fishy.littlelanguagemodels`. Back up your save first. Earlier mod data may not carry over, and older saves may report “Mods are off”. Move any earlier manual copy out of `Mods/` and enable only the new copy before loading.
+**Upgrading from a version older than v0.4.2?** The Workshop listing stays the same. The install folder is now `Little Language Models/` and the in-game mod ID is `fishy.littlelanguagemodels`. Back up your save first. Earlier mod data may not carry over, and older saves may report “Mods are off”. Move any earlier manual copy out of `Mods/` and enable only the new copy before loading.
 
 Choose one installation method per player. For co-op, everyone needs the DLC and the same build enabled. When testing an upcoming version, use the matching manual ZIP for guests.
 
@@ -44,17 +44,15 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 
 **v0.4.2 is on Steam Workshop.** Co-op playtesting passed before upload. The release adds six items and shortens each companion’s reach when running, plus Gemini’s reach during her star idle.
 
-**v0.4.3 is in development.** In the bunker, approach your idle companion and choose **Check in**. Ask about supplies or a memorable last raid, or choose **Quiet** to mute extra comments until you select **Talkative** or reload the mod. She can notice a gift from Nina, an interrupted extraction, a rescue or a change of weather. Automatic lines float above your companion and fade near the cursor. Check-in replies keep the portrait panel. Both are visible only to the owner, including in co-op. The mod uses fixed English lines offline. Manual testing confirmed the picker, Quiet/Talkative controls and overhead text. Each of the seven shopping and crafting reactions can play once per bunker visit, with a 20-second gap between remarks.
+**v0.4.3 passed co-op playtesting and is ready for Workshop upload.** [English release notes](releases/v0.4.3/release-notes-en.txt) · [简体中文更新日志](releases/v0.4.3/release-notes-zh-Hans.txt)
 
-In raids, companions can warn again after a fresh injury, armor damage, a squadmate going down or another emission. Each new change of weather, nightfall, extraction countdown or abort can trigger a line. Health warnings start at 35% or lower and need recovery to at least 65% before they can repeat, with 30 seconds between warnings. Armor warnings start at 75% or lower and reset at 85%. See [all 32 dialogue triggers and limits](design/dialogue-pacing.md) and [co-op behavior](design/coop-reactions.md).
-
-The [GPU bed](design/bed-studies/gpu-bed.gif) has two spinning fans. Adults and youths curl up on their folded arms for a nap. On the GPU they hover above the fans, with “Zzz” higher overhead. DeepSeek’s steel bowl drops on the side she faces, bounces once and stays on the floor until she wakes. [Digital Poop](design/digital/digital-poop.gif) replaces the two cleanup sprites for all four companions at both ages. Switching to a regular pet restores the original artwork. The original bed animation test and Digital Poop worked in live play. The revised poses, bowl landing and sleep lettering still need a live check.
+The [GPU bed](design/bed-studies/gpu-bed.gif) has two spinning fans. Adults and youths curl up on their folded arms for a nap. On the GPU they hover above the fans, with “Zzz” higher overhead. DeepSeek’s steel bowl drops on the side she faces, bounces once and stays on the floor until she wakes. [Digital Poop](design/digital/digital-poop.gif) replaces the two cleanup sprites for all four companions at both ages. Switching to a regular pet restores the original artwork.
 
 In the [v0.4.3 workbench recipes](design/kit.html), one Dog Food and one Tuna Cat Food make two Token Wafers. One Scrap Material and one Relay make a Return Key under **Extras**. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
 
-The text now reflects the new food and toys. Claude’s Book has a dedicated English label to avoid a conflict with the game’s lowercase translation. The [bilingual text review](design/dialogue.html#new) includes the new lines and menu labels. Simplified Chinese remains a review draft.
+Buy all six items from Nina or craft them without upgrading the workbench. Nina restocks at 07:00. Feed any companion a **Token Wafer** or throw the **Return Key** for a game of fetch. All four treats are edible, including Claude’s **Book** and Gemini’s **TPU**.
 
-In v0.4.2, buy a **Token Wafer** and a **Return Key** from Nina, or craft them at the workbench. On existing saves, check Nina’s stock after the next 07:00 restock. All four treats are intentionally edible. DeepSeek gets a Tuna Rice Ball, ChatGPT gets a Limit Reset Card, Claude gets a Book and Gemini gets a TPU. Any companion can enjoy any of them. See the [item sheet](design/kit.png) for the six recipes.
+Choose **Check in** in the bunker to count supplies, ask about the last raid or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [bilingual text review](design/dialogue.html#new). Only English ships in the mod.
 
 **v0.4.1 was released under the original title** on Steam Workshop and as a manual ZIP. This release updates discovery tags, co-op metadata and credits. Gameplay, art and audio are unchanged from v0.4.0.
 
@@ -85,6 +83,8 @@ The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth
 - [Text review](design/dialogue.html) · [CSV](design/dialogue.csv) — Download both files together and open the HTML locally. Filter by character, commentary, check-in, food and fetch, changed lines or speaker. Only the English text ships. Preview notes, proposals and optional English edits stay in the review. The offline view reads the packaged labels and tooltips on build.
 - [Food, play and situational dialogue](design/interactions.md) — The manual and Workshop builds share all gameplay files. See [local reactions and live checks](design/coop-reactions.md) for the v0.4.3 behavior.
 - [English item labels](content/lang/english.csv) — The game resolves “Book” through a built-in alias for a lowercase debug label. Registering a private descriptor avoids changing that label for other mods.
+
+The [English](releases/v0.4.3/description-en.txt) and [Simplified Chinese](releases/v0.4.3/description-zh-Hans.txt) Workshop descriptions are saved with the release notes.
 
 ### Maintainer testing
 

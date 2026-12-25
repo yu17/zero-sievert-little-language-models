@@ -1,0 +1,44 @@
+[b]需要 [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url] 和 Mod API 5。支持单人和联机。模组内文字目前为英文。[/b]
+
+DeepSeek 出门总把饭盆扣在头上。等她睡着了，看看盆会掉在哪儿。
+
+[h2]四位伙伴，八套像素造型[/h2]
+来地堡找 Nina，领养一位小搭档。四位伙伴各有幼年和成年两套像素造型，从歪头、奔跑到打滚，光是这些日常动作就画了 820 帧。站着别动，看看她们闲下来会干什么。
+
+[list]
+[*][b]DeepSeek 鲸鱼娘[/b]　摘下头顶的不锈钢盆，双手捧到你面前。正好放个[b]三角饭团[/b]。
+[*][b]ChatGPT 防御龙[/b]　随身带着备用电池，一有动静就张开龙翼。额度用完了？来张[b]额度重置卡[/b]。
+[*][b]Claude 大小姐[/b]　闲下来就翻账本。每天的精神食粮是一本[b]书[/b]。真吃。
+[*][b]Gemini 极其猫[/b]　蹦蹦跳跳去够那颗小星星。四位里跑得最快，零食是嘎嘣脆的 [b]TPU[/b]。
+[/list]
+
+在地堡养满八个游戏日，伙伴长大了就能跟你一起出击。每次带一位，想换搭档就找 Nina 打开宠物名册。
+
+[h2]吃饱了再玩[/h2]
+六件物品都能找 Nina 买，每天早上 7 点补货。也可以自己做，无需升级工作台。
+[list]
+[*][b]Food[/b]　一份狗粮加一份金枪鱼猫粮，做两块[b]令牌脆饼（Token Wafer）[/b]。往碗里放一块，四位都能吃。三角饭团也在这一栏。
+[*][b]Extras[/b]　一份废料加一个继电器，做一枚[b]回车键（Return Key）[/b]。扔出去，她就会捡回来。网球照样能玩。
+[*]另外三种零食也在 [b]Extras[/b]。四样零食谁都能吃。
+[/list]
+
+[h2]v0.4.3 新增 · 拿显卡当床睡[/h2]
+两个风扇一转，小家伙就飘在显卡上方，枕着胳膊睡着了。DeepSeek 的钢盆会从头边滑落，在地上弹一下，等她睡醒再戴回去。
+
+[b]电子便便（Digital Poop）[/b]分大小两号，像素会闪，还会拖出彩色残影。清理工作依然归你。
+
+本次也调整了物价和配方。
+
+在地堡选 [b]Check in[/b] 可以清点物资、回顾上次出击或选 [b]Quiet[/b] 让她少说几句。联机时，伙伴的额外评论只有你能看到。38 段原创拟声和预写台词都能离线使用。
+
+[h2]联机说明[/h2]
+订阅后在 Mods 启用 [b]Little Language Models[/b]，再去找 Nina。联机全员需安装 DLC 和同版本模组。用过手动版请先退出游戏，将手动版移出 Mods 再订阅。
+
+[h2]源文件与致谢[/h2]
+[url=https://github.com/yu17/zero-sievert-little-language-models]GitHub 仓库 · 源文件、动画预览与构建说明[/url]
+
+本模组的像素插画由 fishy 参考 [url=https://www.pixiv.net/artworks/148186519]ZipZipPipe 的《AI娘化》[/url]和[url=https://www.bilibili.com/video/BV1tE9XBbErS/]《大AI和小AI们》[/url]重新绘制。DeepSeek 的女仆造型由 ZipZipPipe 基于[url=https://space.bilibili.com/4456176]上善无形[/url]的原创鲸鱼娘角色「溟月」二创。[url=https://aigengtu.com/zh/meme/1069]钢盆造型参考图[/url]由梗鲸收录，原作者未标注。
+
+我们为地堡生活重新设计了服饰和道具，绘制了两个成长阶段的像素形象并制作动画。四位角色的美术再创作部分均以 [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0（署名－非商业性使用－相同方式共享）[/url]分享。原作权利归各自创作者所有，完整署名见模组内的 CREDITS.md。
+
+本作为非官方、非商业同人创作，与 CABO Studio、DeepSeek、OpenAI、Anthropic 及 Google 均无隶属或合作关系。

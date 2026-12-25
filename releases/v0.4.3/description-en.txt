@@ -1,0 +1,44 @@
+[b]Requires [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url] and Mod API 5. Solo and co-op. In-game text is in English.[/b]
+
+DeepSeek wears her dinner bowl as a helmet. Stick around until she falls asleep and you’ll see where it lands.
+
+[h2]Four companions, two ages each[/h2]
+Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina in the bunker. Each has her own set of pixel sprites as a youngster and as an adult. Across 820 frames, they tilt their heads, sprint and roll all the way over. Leave them alone for a moment and watch what they do.
+
+[list]
+[*][b]DeepSeek[/b] lifts her stainless steel bowl off her head and holds it out with both hands. A [b]Tuna Rice Ball[/b] would fit nicely.
+[*][b]ChatGPT[/b] carries a spare battery and flares her dragon wings at the first sign of danger. Hit your usage limit? Try a [b]Limit Reset Card[/b].
+[*][b]Claude[/b] checks her ledger. Her idea of daily nutrition is a good [b]Book[/b]. Yes, she eats it.
+[*][b]Gemini[/b] hops after a floating star. She’s the fastest of the four and likes her [b]TPU[/b] extra crunchy.
+[/list]
+
+After eight in-game days your companion is old enough to join raids. Switch at Nina’s Pet Register and take one along at a time.
+
+[h2]Dinner and a game of fetch[/h2]
+Buy all six items from Nina or craft them without workbench upgrades. Nina restocks at 07:00.
+[list]
+[*][b]Food[/b] · One Dog Food and one Tuna Cat Food make two [b]Token Wafers[/b]. Put one in the bowl for any companion. You can also make the Tuna Rice Ball here.
+[*][b]Extras[/b] · Combine Scrap Material and a Relay to make a [b]Return Key[/b]. Throw it and she’ll bring it back. The tennis ball still works.
+[*]The other three treats are under [b]Extras[/b]. All four companions can eat any of the treats.
+[/list]
+
+[h2]New in v0.4.3 · A GPU for a bed[/h2]
+Two spinning fans keep your companion floating just above the GPU as she curls up on her arms. DeepSeek’s bowl slips off, bounces once and stays on the floor until she wakes up.
+
+[b]Digital Poop[/b] comes in two sizes, complete with flickering pixels and glitch trails. Cleanup is still your job.
+
+We’ve also rebalanced prices and recipes.
+
+Choose [b]Check in[/b] in the bunker to count supplies, hear about the last raid or turn on [b]Quiet[/b] mode. In co-op, only you see your companion’s extra remarks. All 38 original voice clips and written lines work offline.
+
+[h2]Playing together[/h2]
+Subscribe, enable [b]Little Language Models[/b] in Mods and visit Nina. Everyone needs the DLC and the same mod version. If switching from a ZIP, close the game and move the manual copy out of Mods before subscribing.
+
+[h2]Source and credits[/h2]
+[url=https://github.com/yu17/zero-sievert-little-language-models]Source files, sprite previews and build instructions on GitHub[/url]
+
+These pixel illustrations are fan re-creations by fishy. They draw on [url=https://www.pixiv.net/artworks/148186519]ZipZipPipe’s character designs[/url] and [url=https://www.bilibili.com/video/BV1tE9XBbErS/]group introduction[/url]. DeepSeek’s maid design adapts the whale 溟月 by [url=https://space.bilibili.com/4456176]上善无形[/url]. The [url=https://aigengtu.com/zh/meme/1069]steel bowl reference[/url] is archived by 梗鲸, artist unknown.
+
+We redrew the outfits and props, created two ages and animated all four companions for ZERO Sievert. Our artwork contributions for all four are shared under [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0[/url]. Original creators retain their rights. Full credits are in CREDITS.md.
+
+Unofficial, noncommercial fan project. No affiliation with CABO Studio, DeepSeek, OpenAI, Anthropic or Google.
