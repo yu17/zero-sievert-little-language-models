@@ -6,6 +6,7 @@
 /dist/*-v*.zip
 !/dist/Little-Language-Models-growth-v0.4.2.zip
 !/dist/Little-Language-Models-growth-v0.4.3.zip
+!/dist/Little-Language-Models-growth-v0.4.4.zip
 /design/adults-concept.png
 the-last-ration*.png
 .DS_Store

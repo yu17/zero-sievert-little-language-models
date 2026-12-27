@@ -1,6 +1,6 @@
 # Little Language Models · Companion interactions for v0.4.4
 
-**v0.4.4 · mixed-language co-op test pending** · ZERO Sievert · Steam build 27653889 · Mod API 5
+**v0.4.4 · solo and co-op playtests passed** · ZERO Sievert · Steam build 27653889 · Mod API 5
 
 When you cancel your first extraction countdown, Claude asks “Interrupted—What should Claude do instead?” If you restart at the same exit, she asks “Resume previous extraction?” After a successful second attempt, ask her about the raid back in the bunker and she answers “One interruption. You know who you are.” A normal save load never earns that line.
 
