@@ -1,6 +1,10 @@
--- The vanilla alias for "book" points at a lowercase debug menu label.
--- Use a private English descriptor, leaving the game's own translation intact.
-LanguageAddStrings("english", "lang/english.csv")
+-- Names stay as private descriptors (the vanilla alias for "book" is unrelated).
+-- Descriptions can be read literally. Refresh only our own successfully added items.
+bc_tips = []
+bc_set_tip = func(_item, _key) {
+    ArrayPush(bc_tips, {item:_item, key:_key})
+    ItemSetDescription(_item, Translate(_key))
+}
 
 -- Preserve Dog Food's pet_food record (60 hunger, 5 fun) independently
 -- of the hunter stats. Plain consumables with 4 energy give pets only 8.
@@ -10,8 +14,8 @@ if ( !ItemExists("bc_token") and ItemExists("dog_food") and ItemExists("cat_food
     }
     if ( ItemExists("bc_token") and ItemGetCategory("bc_token") == "consumable" ) {
         SpriteLoad("fishy_bc_token", "items/token.png", 1, false, 0, 0)
-        ItemSetName("bc_token", "Token Wafer")
-        ItemSetDescription("bc_token", "A pressed ration for any little model. Put it in the bowl or eat it yourself.")
+        ItemSetName("bc_token", "llm.item.token.name")
+        bc_set_tip("bc_token", "llm.item.token.description")
         ItemSetSpriteInventory("bc_token", "fishy_bc_token")
         ItemSetSpriteIngame("bc_token", "fishy_bc_token")
         ItemSetWeight("bc_token", 0.5)
@@ -37,7 +41,7 @@ bc_copy_throwable = func(_id, _base, _name, _desc, _sprite, _file) {
     if ( ItemGetCategory(_id) != "grenade" ) { return false }
     SpriteLoad(_sprite, _file, 1, false, 0, 0)
     ItemSetName(_id, _name)
-    ItemSetDescription(_id, _desc)
+    bc_set_tip(_id, _desc)
     ItemSetSpriteInventory(_id, _sprite)
     return true
 }
@@ -65,20 +69,20 @@ bc_treat = func(_id, _base, _name, _desc, _sprite, _file, _tab, _ingredients, _w
     }
     return false
 }
-bc_treat("bc_tuna_rice", "pet_biscuit", "Tuna Rice Ball", "DeepSeek calls this a snack. She measures meals in basins.", "fishy_bc_rice", "items/rice.png", CraftingType_Food, [["pet_biscuit",1]], 0.05, -3)
+bc_treat("bc_tuna_rice", "pet_biscuit", "llm.item.tuna_rice.name", "llm.item.tuna_rice.description", "fishy_bc_rice", "items/rice.png", CraftingType_Food, [["pet_biscuit",1]], 0.05, -3)
 if ( ItemExists("paper") ) {
     if ( ItemExists("scrap_material") ) {
-        bc_treat("bc_reset_card", "pet_biscuit", "Limit Reset Card", "ChatGPT crossed out 'Try again in 5 hours' and wrote 'Now'.", "fishy_bc_reset", "items/reset.png", CraftingType_Extras, [["paper",1],["scrap_material",2]], 0.05, -1)
+        bc_treat("bc_reset_card", "pet_biscuit", "llm.item.reset_card.name", "llm.item.reset_card.description", "fishy_bc_reset", "items/reset.png", CraftingType_Extras, [["paper",1],["scrap_material",2]], 0.05, -1)
     }
     if ( ItemExists("nail") ) {
-        bc_treat("bc_book", "pet_biscuit", "llm.item.book.name", "Daily nutrition for Claude.", "fishy_bc_book", "items/book.png", CraftingType_Extras, [["paper",1],["nail",1]], 0.25, -2)
+        bc_treat("bc_book", "pet_biscuit", "llm.item.book.name", "llm.item.book.description", "fishy_bc_book", "items/book.png", CraftingType_Extras, [["paper",1],["nail",1]], 0.25, -2)
     }
 }
-bc_treat("bc_tpu", "cat_treat", "TPU", "Gemini asked for chips. This is what she meant.", "fishy_bc_tpu", "items/tpu.png", CraftingType_Extras, [["cat_treat",1]], 0.05, -3)
+bc_treat("bc_tpu", "cat_treat", "llm.item.tpu.name", "llm.item.tpu.description", "fishy_bc_tpu", "items/tpu.png", CraftingType_Extras, [["cat_treat",1]], 0.05, -3)
 
 -- All four companions share one fetch toy. The original tennis ball stays available.
 if ( ItemExists("scrap_material") and ItemExists("relay") ) {
-    if ( bc_copy_throwable("bc_return_key", "tennis_ball", "Return Key", "A rubber keycap. Throw it and hope the name checks out.", "fishy_bc_return", "items/return.png") ) {
+    if ( bc_copy_throwable("bc_return_key", "tennis_ball", "llm.item.return_key.name", "llm.item.return_key.description", "fishy_bc_return", "items/return.png") ) {
         SpriteLoad("fishy_bc_return_flight", "items/return_flight.png", 1, false, 4, 4)
         ItemSetSpriteIngame("bc_return_key", "fishy_bc_return_flight")
         ItemSetPriceValue("bc_return_key", 90)
@@ -105,6 +109,6 @@ bc_refresh_nina = func() {
         bc_nina_stock("bc_tpu", 4)
         bc_nina_stock("bc_return_key", 2)
     } else {
-        ModLog("Nina unavailable. Use the Food and Extras workbench tabs.")
+        ModLog(Translate("llm.mod.nina"))
     }
 }

@@ -1,5 +1,7 @@
 /private-saves/
 /workshop/
+# Incoming editing worksheets contain working notes. Publish design/dialogue.csv instead.
+/design/Dialogue Edits - Revision *.csv
 # Keep local builds out of Git until the matching manual release is published.
 /dist/*-v*.zip
 !/dist/Little-Language-Models-growth-v0.4.2.zip

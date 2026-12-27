@@ -1,5 +1,6 @@
 """Read-only smoke test of every package, PNG header, frame and preview source."""
 import csv
+import localization as loc
 import hashlib
 import io
 import base64
@@ -166,6 +167,11 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
     assert 'Underdogs' in mod['description'] and 'GITHUB_URL' not in meta
     assert z.read(root+'CREDITS.md')==(ROOT/'content/CREDITS.md').read_bytes()
     expected={'init.script','meta.ini','icon.png','CREDITS.md','lang/english.csv'}
+    expected.update(path for path, _ in loc.files())
+    lang_files={path:z.read(root+path) for path,_ in loc.files()}
+    loc.verify_catalogs(lang_files, init)
+    assert 'language_changed' in init and 'Translate(_lines[bc_actor.pos])' in init
+    assert mod['description']==identity['description']
     expected.update(re.findall(r'file: "([^"]+\.png)"',init))
     expected.update(re.findall(r'SoundLoad\("[^"]+", "([^"]+\.ogg)"\)',init))
     expected.update(re.findall(r'"(items/[a-z_]+\.png)"',init))
@@ -259,7 +265,8 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
     assert 'CoopGetLocalSlot()' in reactions and 'CoopGetPlayerState(' in reactions
     assert 'bc_lines = ' in init and 'bc_ui = ' in init
     for key, lines in review['context'].items():
-        assert f'"{key}"' in reactions and f'{key}: {json.dumps(lines)}' in init, key
+        keys=[f'llm.{actor}.{key}.1' for actor in review['chars']]
+        assert f'"{key}"' in reactions and f'{key}: {json.dumps(keys)}' in init, key
     for actor, atlas in review['atlas'].items():
         n = atlas['adult']['idle']['frames']
         assert f'SpriteLoad("fishy_bc_face_{actor}", "sprites/{actor}/adult/idle.png", {n},' in init
@@ -291,19 +298,18 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
     assert 'ItemConsumableSetEnergy(_id, 0)' in init and 'ItemConsumableSetEnergy(_id, 4)' in init
     assert 'ItemConsumableSetThirst(_id, _thirst)' in init
     assert 'ItemSetScrap(_id, "material")' in init
-    for key, name, recipe in [('bc_tuna_rice','Tuna Rice Ball','Food, [["pet_biscuit",1]], 0.05, -3'),
-                              ('bc_reset_card','Limit Reset Card','Extras, [["paper",1],["scrap_material",2]], 0.05, -1'),
+    for key, name, recipe in [('bc_tuna_rice','llm.item.tuna_rice.name','Food, [["pet_biscuit",1]], 0.05, -3'),
+                              ('bc_reset_card','llm.item.reset_card.name','Extras, [["paper",1],["scrap_material",2]], 0.05, -1'),
                               ('bc_book','llm.item.book.name','Extras, [["paper",1],["nail",1]], 0.25, -2'),
-                              ('bc_tpu','TPU','Extras, [["cat_treat",1]], 0.05, -3')]:
+                              ('bc_tpu','llm.item.tpu.name','Extras, [["cat_treat",1]], 0.05, -3')]:
         declaration=next(row for row in init.splitlines() if f'bc_treat("{key}",' in row)
         assert f'"{name}"' in declaration and declaration.endswith('CraftingType_'+recipe+')')
-    assert '"bc_book", "pet_biscuit", "llm.item.book.name", "Daily nutrition for Claude."' in init
-    assert init.index('LanguageAddStrings("english", "lang/english.csv")') < init.index('bc_treat("bc_book"')
-    english=z.read(root+'lang/english.csv')
-    assert english==(ROOT/'content/lang/english.csv').read_bytes()
-    labels=dict((r['Descriptor'],r['Text']) for r in csv.DictReader(io.StringIO(english.decode())))
+    english=lang_files['lang/english.csv']
+    labels={r['Descriptor']:r['Text'] for r in csv.DictReader(io.StringIO(english.decode()))}
     assert labels['llm.item.book.name']=='Book'
-    assert '"bc_tpu", "cat_treat", "TPU"' in init
+    assert labels['llm.item.token.name']=='Tokens'
+    assert labels['llm.item.tuna_rice.name']=='Rice Ball'
+    assert 'ItemSetDescription(_item, Translate(_key))' in init
     assert 'WeaponCopy(_id, _base)' in init and 'ItemSetScrap("bc_token", "food")' in init
     icons = 'token rice reset book tpu return return_flight'.split()
     assert {root+'items/'+n+'.png' for n in icons} == {n for n in z.namelist() if '/items/' in n and n.endswith('.png')}
@@ -328,8 +334,11 @@ with zipfile.ZipFile(ROOT/'dist'/f'{stem}-growth-{version}.zip') as z:
         assert z.read(root+file)==base64.b64decode(spec['src'])
         count+=int(n)
     assert len(set(x[0] for x in files))==len(files)
-    for row in review['words'].values():
-        for words in row.values():
-            for s in words if isinstance(words,list) else [words]:
-                assert json.dumps(s) in init
+    for actor,bank in review['words'].items():
+        for action,value in bank.items():
+            choices=value if isinstance(value,list) else [value]
+            keys=[f'llm.{actor}.{action}.{i}' for i in range(1,len(choices)+1)]
+            serialized=json.dumps(keys if isinstance(value,list) else keys[0])
+            assert f'{action}: {serialized}' in init
+            assert [labels[key] for key in keys]==choices
     print(f'Growth  {len(files)} native strips / {count} frames + GPU bed + 8 hover strips + 2 Digital Poop strips  OK')

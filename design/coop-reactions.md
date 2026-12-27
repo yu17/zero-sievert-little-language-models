@@ -1,19 +1,19 @@
-# Little Language Models · Companion interactions for v0.4.3
+# Little Language Models · Companion interactions for v0.4.4
 
-**v0.4.3 · co-op playtest passed** · ZERO Sievert · Steam build 27653889 · Mod API 5
+**v0.4.4 · mixed-language co-op test pending** · ZERO Sievert · Steam build 27653889 · Mod API 5
 
-When you cancel your first extraction countdown, Claude observes “A bold interpretation of ‘stay’.” If you restart at the same exit, she says “Let’s finish this sentence.” Back in the bunker, ask her about the raid and she answers “Two attempts. One exit. Filed.” A normal save load never earns that line.
+When you cancel your first extraction countdown, Claude asks “Interrupted—What should Claude do instead?” If you restart at the same exit, she asks “Resume previous extraction?” After a successful second attempt, ask her about the raid back in the bunker and she answers “One interruption. You know who you are.” A normal save load never earns that line.
 
 [All 32 triggers and limits](dialogue-pacing.md) · [Review all 136 additions](dialogue.html#new) · [English lines](../content/context.json) · [Events and presentation](../content/observations.script) · [Replay tests](../tools/test_commentary.js)
 
-All reactions use fixed English lines. The review includes Simplified Chinese drafts. Voices, movement, combat, needs, items and progression stay with the existing game systems.
+Each player sees fixed remarks in their own game language, with English as the fallback. The two Chinese editions include region-specific phrasing. Voices, movement, combat, needs, items and progression stay with the existing game systems.
 
 ## Implemented scope
 
 | Where | What happens | Behavior |
 | --- | --- | --- |
 | Bunker | Approach your awake companion and choose **Check in** | A small local picker offers **Supplies**, **Last raid** when available, and **Quiet / Talkative**. Keep normal petting, feeding and training available. |
-| Bunker | Cook Token Wafers, make a treat or buy supplies from Nina | One remark after the menu closes. A matching treat takes priority over a generic purchase. Group a batch into one reaction. |
+| Bunker | Craft Tokens, make a treat or buy supplies from Nina | One remark after the menu closes. A matching treat takes priority over a generic purchase. Group a batch into one reaction. |
 | Raid | Armor wears down or the hunter gets hurt | Each incident can earn a warning and its own recovery line. A new incident can trigger another exchange in the same raid. |
 | Raid | Conditions change | React to each real change into rain, fog, snow, radioactive rain, fair weather or night. An emission takes priority. |
 | Raid → bunker | Extraction starts, stops and restarts | Follow each local start and cancellation. A successful extraction can earn one personal callback in the bunker. |
@@ -32,7 +32,7 @@ Camera coordinates are converted to the game’s 1920 × 1080 GUI space every dr
 ### P1 · Bunker, extraction and rescue
 
 - The game's own proximity check displays **Check in** within 36 pixels of the idle pet. Selection rechecks the pet and the player. An unavailable picker leaves the native menu alone.
-- Batch purchases and crafts wait at least 0.75 seconds, expire after 30 seconds, and prefer the companion’s themed gift. The two-wafer joke checks the total crafted in the batch.
+- Batch purchases and crafts wait at least 0.75 seconds, expire after 30 seconds, and prefer the companion’s themed gift. The two-Token joke checks the total crafted in the batch.
 - Each real start and abort can speak. The special second attempt needs a matching point and area after the first cancellation. A third attempt returns to the regular wording and rules out the two-attempt story. Only the local successful extraction event can transfer a story. The next bunker gives the companion eight active seconds to reappear.
 - One teammate slot is followed for up to 60 active seconds. An unrelated revive cannot complete that exchange. The owner’s own revival has a separate reply. Each new downing can start another exchange in the same raid. Only one story is offered on demand, with rescue ahead of retry and repair.
 
@@ -49,17 +49,17 @@ Each row below can be found under **Commentary** in the [text review](dialogue.h
 
 | Moment | DeepSeek | ChatGPT | Claude | Gemini |
 | --- | --- | --- | --- | --- |
-| Craft exactly two Token Wafers | “Two wafers! So what's yours?” | “One each. Subject to negotiation.” | “Two portions. Count the whale twice.” | “One each! Race you to the crumbs!” |
-| Buy her themed treat | “A rice ball! You remembered!” | “A reset! I was about to say goodbye.” | “A Book. Finally, a balanced meal.” | “A TPU! You got the crunchy kind!” |
-| Teammate down | “I'll keep their seat warm. Go!” | “Someone's down. Check your cover.” | “One down. Paperwork can wait.” | “We’re one short! Come on!” |
-| That teammate gets back up | “Good. Still cooking for everyone.” | “They're up. I'll take the good news.” | “Excellent. I hate incident reports.” | “Back in the race!” |
-| Local player revived | “Hey. Eyes open. Dinner’s later.” | “You're up. Please stay that way.” | “You owe someone a drink.” | “There you are! Hi!” |
+| Craft exactly two Tokens | “Two Tokens! So what are you eating?” | “One for you, one for me!” | “Two Tokens. One session limit.” | “One each! Race you to the crumbs!” |
+| Buy her themed treat | “A Rice Ball! You remembered!” | “A reset! I was about to say goodbye.” | “A Book. Finally, a balanced meal.” | “You got me a TPU! Extremely crunchy!” |
+| Teammate down | “I'll hold their seat. Go!” | “Someone's down. Check your cover.” | “One down. Paperwork can wait.” | “We're one short! Come on!” |
+| That teammate gets back up | “Good. Nobody's skipping dinner.” | “They're up! You're not just surviving—you're thriving!” | “Excellent. I hate incident reports.” | “Back in the race!” |
+| Local player revived | “Eyes open! Not your funeral yet.” | “You're up. Please stay that way.” | “You owe someone a drink.” | “There you are! Hi!” |
 
 Private reactions can tell two sides of the same story. If a host with Claude revives a guest with Gemini, the host sees “Excellent. I hate incident reports.” The guest sees “There you are! Hi!” Neither line claims who performed the revive. The event identifies only the player who got back up.
 
 ### Check-in details
 
-- **Supplies** counts Token Wafers and the Return Key in the hunter’s bag and stash separately. A count is useful even at zero. The caption includes both counts for both items. When there are no wafers, the speaker mentions the workbench. Never count the companion’s pack or food bowl from the hunter’s inventory.
+- **Supplies** counts Tokens and the Return Key in the hunter’s bag and stash separately. A count is useful even at zero. The caption includes both counts for both items. When there are no Tokens, the speaker mentions the workbench. Never count the companion’s pack or food bowl from the hunter’s inventory.
 - **Last raid** offers one remembered event from the most recent successful extraction. Prefer a rescue, a retry or a repaired armor incident, in that order. When there is no noteworthy story, omit the option. Store the event, not a transcript.
 - **Quiet** mutes the additional automatic comments for that player until toggled back or the mod reloads. Manual replies and the game's normal danger sounds still work. No persistent setting is needed for the first version.
 - Register one local prompt with `InteractableAdd` while a confirmed companion is nearby and idle. Refresh the same ID only after movement. Remove it when she leaves, sleeps, starts a trick or is swapped. Recheck the speaker on selection, handle `PickerOpen` returning false and leave the native menu alone. A fixed prompt can use the same checks. Test the interaction key and gamepad.
@@ -68,7 +68,7 @@ Private reactions can tell two sides of the same story. If a host with Claude re
 
 | Event evidence | What to remember | What prevents a wrong line |
 | --- | --- | --- |
-| `craft_completed(item_id, quantity)` and `item_bought(item_id, quantity, trader_id)` | Final output, or an actual purchase from `ud_keeper`. Match `bc_token`, `bc_tuna_rice`, `bc_reset_card`, `bc_book`, `bc_tpu` and `bc_return_key`. | Never treat acquiring an item as feeding it. Use the two-wafer joke only for two. Avoid a second reaction from `item_acquired`. Drop stale comments if the player leaves the bunker. |
+| `craft_completed(item_id, quantity)` and `item_bought(item_id, quantity, trader_id)` | Final output, or an actual purchase from `ud_keeper`. Match `bc_token`, `bc_tuna_rice`, `bc_reset_card`, `bc_book`, `bc_tpu` and `bc_return_key`. | Never treat acquiring an item as feeding it. Use the two-Token joke only for two. Avoid a second reaction from `item_acquired`. Drop stale comments if the player leaves the bunker. |
 | `EquipmentGet("armor")`, `equipment_changed`, `item_repaired` | Track the equipped item and its sampled durability. Claude can say “Your armor has filed a complaint.” then “Complaint resolved. For now.” | Require a real gain, matching item type, and a resulting condition that matches the equipped piece. If opening or closing inventory changes the item reference, require matching prior condition. Discard on swap. |
 | `player_damaged`, `player_healed`, `PlayerGetMaxHP` | A single low-health crossing and later recovery. | Use post-hit HP. Ignore zero HP, routine regeneration ticks and minor changes. No “healed” line when armor alone was fixed. |
 | `weather_changed`, `TimeGetHour()`, `EmissionIsActive()` | Last weather family, night flag and emission flag. | Seed current conditions silently. Guests can receive repeated changes. Group intensities such as `rain_1` to `rain_3`. Confirm payload types on both machines. An unknown type gets no specific forecast. |
@@ -113,6 +113,7 @@ The author accepted the v0.4.3 co-op playtest. The scenarios below are repeatabl
 
 | Scenario | Pass condition |
 | --- | --- |
+| English host and Chinese guest, then switch languages | Check native speech, counts, item names, tooltips and captions on both screens. Verify the other player’s language and Quiet setting stay independent. |
 | Solo, host and guest, including identical companions | Each screen attributes lines to the correct companion. Absent, unrecognized and vanilla pets are silent. Youths speak only in the bunker. |
 | Craft, buy, swap, sleep, reload | Allow three distinct remarks spaced 20 seconds apart. Repeating the same trigger after a swap should stay silent. Check for duplicate Nina stock and late lines from a previous speaker. A load is never a homecoming. |
 | Two players down in succession, revive one, disconnect the other | Each follow-up matches the right slot. No stale reply on slot reuse, spectator chatter or chat traffic. |

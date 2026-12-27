@@ -1,6 +1,8 @@
-# When companions speak · v0.4.3
+# When companions speak · v0.4.3 and v0.4.4
 
 All **32 situations** use the same rules for each companion. Each has a single authored line per character. The first 24 are automatic and the last eight are manual. The mod makes no random roll. The [text review](dialogue.html#Commentary) lists the wording and the [event handlers](../content/observations.script) implement the rules.
+
+In v0.4.4 the meal is called **Tokens**. Trigger IDs still use `wafer`. Changing the language clears displayed and queued captions while preserving Quiet, the current raid and cooldowns.
 
 **Wait** is how long a pending line can wait for an opening before it is dropped. It is separate from **cooldown**, the minimum time between triggers. Times are in seconds of active play on a quarter-second clock. Display lasts three seconds, or six for a supply count. Only bunker purchases and crafting share a cooldown. Low health has its own cooldown. Every other raid trigger follows the incident itself.
 
@@ -11,9 +13,9 @@ All seven can play during the same visit. Each trigger can speak **once per bunk
 | Trigger | Event | Wait | Priority |
 | --- | --- | ---: | --- |
 | `buy_treat`, `craft_treat` | Buy the active companion’s themed treat from Nina or craft it | 2 | Ambient |
-| `craft_pair` | Craft exactly two wafers in the batch | 2 | Ambient |
+| `craft_pair` | Craft exactly two Tokens in the batch | 2 | Ambient |
 | `get_key` | Buy or craft a Return Key | 2 | Ambient |
-| `buy_wafer`, `craft_wafer` | Buy wafers or craft a different quantity | 2 | Ambient |
+| `buy_wafer`, `craft_wafer` | Buy Tokens or craft a different quantity | 2 | Ambient |
 | `other_treat` | Buy or craft another companion’s treat | 2 | Ambient |
 
 One batch produces at most one remark. The table gives the selection order, highest first. Only Nina’s completed sales and completed crafts count. The batch waits at least 0.75 seconds after its last relevant action for menus and speech to clear. It expires after 30 seconds. The two-second pending window begins when a remark is selected.
@@ -45,7 +47,7 @@ All have **no cooldown**, an **eight-second wait** and the highest priority. App
 
 | Trigger | Requirement |
 | --- | --- |
-| `supplies`, `supplies_stash`, `supplies_empty` | Wafers in the bag, only in the stash, or neither. Show actual wafer and key counts for both locations. |
+| `supplies`, `supplies_stash`, `supplies_empty` | Tokens in the bag, only in the stash, or neither. Show actual Token and key counts for both locations. |
 | `quiet`, `talkative` | Toggle extra remarks locally. Quiet persists until toggled back or the mod reloads. |
 | `last_rescue`, `last_retry`, `last_armor` | One story per successful return, repeatable on demand. Rescue wins over a successful second attempt, then armor repair. The same breed must reappear within eight active seconds in the next bunker. A swap or reload clears it. |
 

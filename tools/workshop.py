@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import zipfile
 
+import localization as loc
+
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = json.loads((ROOT / 'content/identity.json').read_text())
 MOD = IDENTITY['folder']
@@ -75,14 +77,14 @@ def payload(ids):
     require(script and script in files[MOD+'/init.script'] and icons and
             all(MOD+'/'+icon in files for icon in icons),
             'Item script or artwork is missing or outdated. Rebuild the standard ZIP.')
-    require(files.get(MOD+'/lang/english.csv') == (ROOT/'content/lang/english.csv').read_bytes(),
-            'Missing or outdated English strings.')
     init = files[MOD+'/init.script'].decode()
-    lines = json.loads((ROOT/'content/context.json').read_text())
-    labels = json.loads((ROOT/'content/checkin.json').read_text())
+    loc.verify_catalogs({k[len(MOD)+1:]:v for k,v in files.items()}, init)
+    actors = list(loc.read('characters'))
+    for trigger in loc.read('triggers'):
+        line_ids = [f'llm.{actor}.{trigger}.1' for actor in actors]
+        require(f'{trigger}: {json.dumps(line_ids)}' in init, 'Missing or outdated commentary: ' + trigger)
     require((ROOT/'content/observations.script').read_text() in init and
-            all(f'{k}: {json.dumps(v)}' in init for k,v in lines.items()) and
-            all(f'{k}: {json.dumps(v[0])}' in init for k,v in labels.items()),
+            all(f'{k}: "llm.checkin.{k}"' in init for k in loc.read('checkin')),
             'Missing or outdated companion commentary. Rebuild the standard ZIP.')
     home = re.findall(r'"(home/[a-z-]+\.png)"',init)
     require((ROOT/'content/bunker.script').read_text() in init and len(set(home))==13 and

@@ -12,7 +12,9 @@ An unofficial, noncommercial fan mod for ZERO Sievert by **fishy**. The four pix
 
 We redrew each companion on a 34 × 17 pixel grid, adapted the proportions, outfits and props for the bunker, and made separate youth and adult poses and animations. The icon uses our idle frames. An image generator assisted with concept studies. The mod builds the sprites from text grids and procedural poses. It includes no original reference images or extracted game art.
 
-The English dialogue was written for this mod. The 38 voice clips are synthesized from scratch without voice samples or game recordings. The game supplies its own Howl and yowl at runtime.
+The English, Simplified Chinese and Traditional Chinese dialogue mixes original lines with model catchphrases and community jokes. The [text review](https://github.com/yu17/zero-sievert-little-language-models/blob/main/design/dialogue.csv) lists references for each language. The Traditional Chinese edition uses [OpenCC](https://github.com/BYVoid/OpenCC) conversion with manual edits.
+
+The 38 voice clips are synthesized from scratch without voice samples or game recordings. The game supplies its own Howl and yowl at runtime.
 
 ## Sharing the artwork
 

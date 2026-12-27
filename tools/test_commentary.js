@@ -12,6 +12,14 @@ const version = read('VERSION').trim()
 const {folder} = JSON.parse(read('content/identity.json'))
 const zip = path.join(root, 'dist', folder.replaceAll(' ', '-')+'-growth-'+version+'.zip')
 const init = execFileSync('unzip', ['-p', zip, folder+'/init.script'], {encoding:'utf8'})
+// Parse the actual UTF-8 package with a CSV reader, including quoted commas.
+const catalogs = JSON.parse(execFileSync('python3',['-B','-c',`
+import csv, io, json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    print(json.dumps({p.split('/')[-1][:-4]:{r['Descriptor']:r['Text']
+          for r in csv.DictReader(io.StringIO(z.read(p).decode('utf-8-sig')))}
+          for p in z.namelist() if '/lang/' in p and p.endswith('.csv')}))
+`,zip], {encoding:'utf8'}))
 const start = init.indexOf('bc_refresh_nina = func')
 assert(start > 0 && init.includes(read('content/observations.script')))
 const tokens = {and:'&&', or:'||', func:'function'}
@@ -29,6 +37,9 @@ function game(local=1, id='claude') {
   const steps = {}
   const instances=key=>({obj_pet_wolf:g.pets,obj_pet_poo:g.piles,obj_pet_bed:g.bed?[g.bed]:[]})[key]??[]
   const g = {
+    language:'english', bc_tips:[], tips:{},
+    ItemExists:()=>true, ItemSetDescription:(id,line)=>{g.tips[id]=line},
+    Translate:key=>catalogs[g.language]?.[key]??catalogs.english[key]??key,
     local, pets:[pet(id)], player:{x:0,y:0}, hp:100, hour:12, active:false, hud:true,
     inv:false, bag:{}, stash:{}, stock:[], draws:[], prompts:0, sprites:new Set(),
     piles:[], rates:{}, bed:undefined,
@@ -91,7 +102,8 @@ function game(local=1, id='claude') {
       assert.equal(g.panels,manual?2:0)
       if (!key) return assert.deepEqual(g.draws,[])
       assert.equal(g.bc_show?.key,key)
-      const text=g.bc_lines[key][g.bc_actor.pos]
+      const text=g.Translate(g.bc_lines[key][g.bc_actor.pos])
+      assert(!text.startsWith('llm.'))
       if (manual) {
         assert.deepEqual(g.draws.slice(0,3),[g.bc_actor.icon,g.bc_actor.name,text])
       } else {
@@ -402,7 +414,7 @@ test('manual answers, inventory counts, private mute, menu failures and speaker 
   g.choose('supplies');g.expect('supplies_empty')
   g.stash.bc_token=2;g.bag.bc_return_key=4
   g.choose('supplies');g.expect('supplies_stash')
-  assert.match(g.draws[3],/Token Wafers +Bag +0 +\/ +Stash +2 +Return Keys +Bag +4 +\/ +Stash +0/)
+  assert.match(g.draws[3],/Tokens +Bag +0 +\/ +Stash +2 +Return Keys +Bag +4 +\/ +Stash +0/)
   g.bag.bc_token=1
   g.choose('supplies');g.expect('supplies')
   g.enter('raid');g.event('coop_player_downed',0,-1);g.tick();g.expect()
@@ -672,4 +684,73 @@ test('no initial night or emission, guest weather deduplication and emission pri
 test('every packaged situation has a positive playback case',()=>{
   const labels = JSON.parse(read('content/triggers.json'))
   assert.deepEqual([...reached].sort(),Object.keys(labels).sort())
+})
+
+test('all three catalogs have the same keys and stable substitution tokens',()=>{
+  assert.deepEqual(Object.keys(catalogs).sort(),['chinese_simplified','chinese_traditional','english'])
+  const tokens=t=>(t.match(/\[[A-Z]+\]/g)||[]).sort()
+  for (const bank of Object.values(catalogs)){
+    assert.deepEqual(Object.keys(bank).sort(),Object.keys(catalogs.english).sort())
+    for(const [key,value] of Object.entries(bank)){
+      assert(value.trim() && !value.includes('|'),key)
+      assert.deepEqual(tokens(value),tokens(catalogs.english[key]),key)
+    }
+  }
+})
+test('check-in, counts and tips switch locally while the other client stays in English',()=>{
+  const host=game(0,'claude'), guest=game(1,'claude')
+  for(const g of [host,guest]){
+    g.enter('hub');g.bag.bc_token=3;g.stash.bc_return_key=2
+    g.bc_tips.push({item:'bc_book',key:'llm.item.book.description'})
+    g.choose('supplies');g.expect('supplies')
+  }
+  for(const [language,bag,stash] of [['chinese_simplified','背包','仓库'],['chinese_traditional','背包','倉庫'],['japanese','Bag','Stash']]){
+    const pack=catalogs[language]??catalogs.english
+    guest.language=language;guest.event('language_changed',language)
+    assert.equal(guest.bc_show,undefined)
+    assert.equal(guest.tips.bc_book,pack['llm.item.book.description'])
+    guest.tick(4);guest.open()
+    assert.equal(guest.Translate(guest.prompt.label),pack['llm.checkin.prompt'])
+    assert.equal(guest.Translate(guest.menu.tiles[0].name),pack['llm.checkin.supplies'])
+    guest.choose('supplies');guest.expect('supplies')
+    assert.equal(guest.draws[2],pack['llm.claude.supplies.1'])
+    assert(guest.draws[3].includes(bag+'  3') && guest.draws[3].includes(stash+'  2'))
+    assert(!/\[[BS]\]/.test(guest.draws[3]))
+    assert.equal(host.bc_show.text,catalogs.english['llm.claude.supplies.1'])
+  }
+})
+test('automatic remarks use the local catalog for all 14 game language IDs',()=>{
+  for(const language of ['english','chinese_simplified','chinese_traditional','italian','french','german','spanish_es','spanish_latam','pt_br','russian','polish','turkish','japanese','korean']){
+    const g=game(1,'gemini')
+    g.language=language;g.enter('raid')
+    g.event('weather_changed','sun_1','rain_1');g.expect('rain')
+    assert.equal(g.draws[0],(catalogs[language]??catalogs.english)['llm.gemini.rain.1'])
+  }
+})
+
+test('switching languages clears old captions but preserves Quiet and bunker limits',()=>{
+  const g=game(0,'claude')
+  const change=language=>{
+    g.language=language
+    g.event('language_changed',language)
+    assert.equal(g.bc_show,undefined)
+    assert.equal(g.bc_next,undefined)
+    g.tick(4)
+    g.expect()
+  }
+  g.enter('hub')
+  g.event('craft_completed','bc_token',2);g.tick(4);g.expect('craft_pair')
+  change('chinese_simplified')
+  g.event('craft_completed','bc_book',1);g.tick(4);g.expect()
+  g.tick(80)
+  g.event('craft_completed','bc_token',2);g.tick(4);g.expect()
+  g.event('craft_completed','bc_book',1);g.tick(4);g.expect('craft_treat')
+  assert.equal(g.draws[0],catalogs.chinese_simplified['llm.claude.craft_treat.1'])
+  g.choose('quiet');g.expect('quiet')
+  g.choose('supplies') // The pending answer already contains translated inventory counts.
+  assert(g.bc_next.detail.includes('仓库'))
+  change('chinese_traditional')
+  assert(g.bc_quiet)
+  g.choose('talkative');g.expect('talkative')
+  assert.equal(g.draws[2],catalogs.chinese_traditional['llm.claude.talkative.1'])
 })

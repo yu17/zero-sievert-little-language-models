@@ -120,16 +120,30 @@ class WorkshopTest(TestCase):
         self.assertTrue((self.folder/'stale.txt').exists())
         self.assertEqual(json.loads(self.source.read_text())['data']['general']['progress'],3)
 
+    def test_required_placeholders_cannot_disappear_in_every_language(self):
+        # Cross-language comparison alone cannot catch the same omission in every file.
+        original = ws.loc.read
+        for key, word in [('counts', '[S]'), ('young_home', '[NAME]'), ('young_days', '[N]')]:
+            def omitted(stem):
+                source = original(stem)
+                if key == 'counts' and stem == 'checkin':
+                    source[key] = [s.replace(word, '') for s in source[key]]
+                elif key != 'counts' and stem in ('words', 'review-zh-Hans', 'review-zh-Hant'):
+                    source['claude'][key] = source['claude'][key].replace(word, '')
+                return source
+            with self.subTest(key=key), patch.object(ws.loc, 'read', omitted):
+                with self.assertRaisesRegex(ValueError, key):
+                    ws.loc.catalogs()
+
     def test_reject_wrong_identity_missing_assets_or_stale_commentary(self):
-        lines = json.loads((ws.ROOT/'content/context.json').read_text())
-        labels = json.loads((ws.ROOT/'content/checkin.json').read_text())
         stale_text = {
             'handler': b'bc_raid_tick = func()',
             'bunker': b'bc_cover = func(',
-            'caption': json.dumps(lines['last_retry']).encode(),
-            'picker': ('prompt: '+json.dumps(labels['prompt'][0])).encode(),
+            'caption': b'"llm.claude.last_retry.1"',
+            'picker': b'prompt: "llm.checkin.prompt"',
         }
         for case in ('folder','id','init.script','items/return_flight.png','lang/english.csv',
+                     'lang/chinese_simplified.csv','lang/chinese_traditional.csv',
                      'home/digital-small.png','home/digital-large.png','home/gpu.png','home/gpu-basin.png',
                      'home/gpu-basin-left.png','home/gpt-youth.png',*stale_text):
             with self.subTest(case=case):

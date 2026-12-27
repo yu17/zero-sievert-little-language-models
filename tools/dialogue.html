@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Little Language Models · Text review / 文本校对</title>
+<title>Little Language Models · Text review / 文本校对 / 文字校對</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f5f3eb;color:#1b302b}main,header>div,.bar>div{max-width:1230px;margin:auto;padding:0 24px}
 header{background:#172e2a;color:#f9f5e9;padding:26px 0 22px;border-bottom:4px solid #dda555}
@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fffef9}
 th,td{padding:12px 16px;text-align:left;border-bottom:1px solid #dae0d7;vertical-align:top;overflow-wrap:anywhere}
 th{font-size:12px;letter-spacing:.04em;background:#e2e8df;color:#3f544c}th:first-child{width:26%}td:first-child{font-size:13px;font-weight:600}
 td small{display:block;color:#63736c;font-size:11px;font-weight:400}
-td[lang]{font-size:17px}tr:hover td{background:#fbf4dc}tr.hud{background:#eaf2f4}.edit{font-size:14px;color:#885219;margin-top:6px}.edit b{font-size:11px;letter-spacing:.05em}
+td[lang]{font-size:17px}tr:hover td{background:#fbf4dc}tr.hud{background:#eaf2f4}
 tr.group td{border-top:2px solid #abbcaf}.sub{font-weight:700;font-size:11px;letter-spacing:.06em;color:#2c6354}
 @media(max-width:730px){main,header>div,.bar>div{padding-inline:14px}.bar{position:static}input{flex-basis:100%}select{flex:1}h2{gap:5px;font-size:18px;padding-inline:2px 12px}h2 small{display:none}
 table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px;border-bottom:1px solid #bdc6bb}td,tr.group td{padding:3px 0;border:none}td small{display:inline;margin-left:8px}td:first-child{color:#305a4c}}
@@ -38,19 +38,32 @@ header>div{display:flex;align-items:center;justify-content:space-between;gap:12p
 #quick button:hover{border-color:#152f28}
 tr{scroll-margin-top:90px}
 @media(max-width:730px){#kit{display:none}.bar>div{gap:6px}#count{margin-left:auto}#actor,#bank{flex:1 1 45%}td small{display:block;margin:0}.item{width:32px}.itemRow{background:#fcf6e7}tr.hud{background:#eaf2f4}}
-@media print{#quick{display:none}}
+main,header>div,.bar>div{max-width:1510px}
+#origin{max-width:240px}
+th:first-child{width:20%}td,th{padding:11px 12px}
+.origin{margin-top:6px;font-size:12px;color:#4e6358}
+.origin b{color:#285c4e;font-weight:600}
+.origin a{color:#235e65;text-underline-offset:3px}
+.mark{display:inline-block;font-size:11px;background:#d6e9de;color:#204c40;padding:1px 6px;line-height:1.6;margin:5px 4px 0 0;border-radius:4px}
+.long{background:#ffe0b9;color:#743e16}
+.changed{background:#dbe4f7;color:#274668}
+@media(max-width:940px){.bar{position:static}td,th{padding:8px}}
+@media(max-width:730px){#origin{flex:1 1 100%;max-width:none}td[lang]{padding:6px 0}td[lang]::before{content:attr(data-label);display:block;font-size:12px;color:#476257;font-weight:bold}tr.group td{padding:5px 0}.origin{margin:2px 0 4px}}
+@media print{#quick{display:none}td,th{padding:5px}.origin{font-size:10px}}
 </style>
 <header><div><div><div class="kicker">ZERO SIEVERT　 /　 LITTLE LANGUAGE MODELS　 <span id="version"></span></div>
-<h1>Text review　<span lang="zh-Hans">文本校对</span></h1>
+<h1>Text review　<span lang="zh-Hans">文本校对</span>　<span lang="zh-Hant">文字校對</span></h1>
 <p id="summary"></p></div><div id="kit" aria-hidden="true"></div></div></header>
 <div class="bar"><div>
 <select id="actor" aria-label="Companion"><option value="">All companions</option></select>
 <select id="bank" aria-label="Source or speaker"><option value="">All text</option></select>
-<input id="query" type="search" aria-label="Search all text" placeholder="Search English, 中文, trigger or ID">
+<select id="origin" aria-label="Meme origin by language"><option value="">All origins / 全部来源</option></select>
+<input id="query" type="search" aria-label="Search all text" placeholder="Search lines, origins, triggers or IDs">
 <button id="reset">Reset</button><span id="count" aria-live="polite"></span>
 <a class="link" href="dialogue.csv" download="dialogue.csv">Save CSV ↓</a>
 </div></div>
-<main><p class="intro">Use the ID under each trigger to flag a line. <b>Hunter</b> is the player, <b>Status</b> is a game message. <code>[N]</code> is days left and <code>[NAME]</code> is the saved name. Eating reactions can play with any food. Commentary appears only on the owner’s screen. Check-in lists the menu and count labels. <code>[B]</code> and <code>[S]</code> count items in the bag and stash. Preview notes and proposals stay outside the build. Chinese translations and suggested English edits are for review only.</p>
+<main><p class="intro">English is the fallback. The two Chinese editions follow the player’s language setting. <b>Traditional edits</b> highlights wording adjusted after OpenCC conversion. <b>Over 42</b> flags dialogue for a visual check. The mod title and description and the pre-API warning are static. Preview notes and proposals stay outside the game.<br>
+<code>[N]</code> days · <code>[NAME]</code> saved name · <code>[B]</code> bag · <code>[S]</code> stash. Meme links document usage. A quotation may match with different punctuation. <span lang="zh-Hans">简体沿用修订稿。</span> <span lang="zh-Hant">繁體由 OpenCC 轉換，再依臺灣用語與笑點調整。</span></p>
 <div id="quick" aria-label="Quick filters"></div><div id="list"></div></main>
 <script>
 const data=/* DATA */;
@@ -61,15 +74,47 @@ function icon(key,cls){
 }
 for(const key in data.icons)el('kit').append(icon(key))
 for(const name in data.portraits)el('actor').add(new Option(name,name))
-const matches=(r,k)=>!k||r[2]===k||r[3]===k||(k==='installed'&&['Standard','Items','Interface','Diagnostics','Commentary','Check-in'].includes(r[2]))||(k==='new'&&['Commentary','Check-in'].includes(r[2]))||(k==='edits'&&r[7])||(k==='food'&&r[8])||(k==='changed'&&r[9])
+const languages=['English','简体中文','繁體中文']
+const locales=['en','zh-Hans','zh-Hant']
+const direct=new Set([...data.classes.quote,...data.classes.catch])
+const originKey=(r,i)=>i+'-'+r[8+i].split(' · ')[0]
+const matches=(r,k)=>!k||r[2]===k||r[3]===k||
+ (k==='installed'&&!['Preview','Proposals'].includes(r[2]))||
+ (k==='new'&&['Commentary','Check-in'].includes(r[2]))||
+ (k==='food'&&r[14])||(['changed','applied'].includes(k)&&r[15])||
+ (k==='long'&&r[16])||(k==='traditional'&&r[17])||
+ (k==='direct'&&r.slice(8,11).some(x=>direct.has(x.split(' · ')[0])))
+languages.forEach((title,i)=>{
+ const group=node('optgroup');group.label=title
+ for(const labels of Object.values(data.classes)){
+   const label=labels[i],key=i+'-'+label,n=data.rows.filter(r=>originKey(r,i)===key).length
+   if(n)group.append(new Option(title+' · '+label+' ('+n+')',key))
+ }
+ el('origin').append(group)
+})
+function wording(tr,r){
+ languages.forEach((label,i)=>{
+   const cell=tr.insertCell()
+   cell.lang=locales[i];cell.dataset.label=label
+   cell.append(document.createTextNode(r[5+i]))
+   const origin=node('div','','origin'),[kind,...parts]=r[8+i].split(' · ')
+   origin.append(node('b',kind))
+   if(parts.length){
+     const detail=node(r[11+i]?'a':'span',parts.join(' · '))
+     if(r[11+i]){detail.href=r[11+i];detail.target='_blank';detail.rel='noopener noreferrer'}
+     origin.append(document.createTextNode(' · '),detail)
+   }
+   cell.append(origin)
+ })
+}
 const count=k=>data.rows.filter(r=>matches(r,k)).length
-el('version').textContent=data.version
-el('summary').textContent=count('Standard')+' standard lines · '+count('Commentary')+' local lines · '+count('Items')+' item labels and tooltips · '+data.rows.length+' bilingual entries'
-const filters=[['changed','Revised since '+data.baseline],['food','Food & fetch'],['Items','Items'],['installed','Packaged text'],['Standard','Standard lines'],['Interface','Interface'],['new','New in v0.4.3'],['Commentary','Commentary'],['Check-in','Check-in'],['Proposals','Proposals'],['Preview','Preview'],['Diagnostics','Diagnostics'],['Hunter','Hunter'],['Status','Status'],['edits','English edits']]
+el('version').textContent=data.draft?'Working draft · '+data.version:data.version
+el('summary').textContent=count('Standard')+' standard lines · '+count('Commentary')+' local lines · '+count('Items')+' item labels and tooltips · '+data.rows.length+' entries in three languages'
+const filters=[['applied','Revision v2 edits'],['traditional','Traditional edits'],['long','Over 42'],['direct','Quotes & catchphrases'],['food','Food & fetch'],['Items','Items'],['installed','Gameplay text'],['Standard','Standard lines'],['Interface','Interface'],['new','Commentary & check-in'],['Commentary','Commentary'],['Check-in','Check-in'],['Proposals','Proposals'],['Preview','Preview'],['Diagnostics','Diagnostics'],['Hunter','Hunter'],['Status','Status']]
 for(const [k,label] of filters){
  if(!count(k))continue
  el('bank').add(new Option(label,k))
- if(['new','Commentary','Check-in','changed','food','Items'].includes(k)){
+ if(['applied','traditional','long','direct','Commentary','Check-in','food','Items'].includes(k)){
    const b=node('button',label+' · '+count(k));b.dataset.key=k
    b.onclick=()=>{el('bank').value=el('bank').value===k?'':k;render()}
    el('quick').append(b)
@@ -79,7 +124,8 @@ function render(){
  const list=el('list'),query=el('query').value.toLowerCase().trim(),who=el('actor').value,bank=el('bank').value
  list.replaceChildren()
  for(const b of el('quick').children)b.setAttribute('aria-pressed',String(b.dataset.key===bank))
- const rows=data.rows.filter(r=>(!who||r[1]===who)&&matches(r,bank)&&r.slice(0,8).join(' ').toLowerCase().includes(query))
+ const origin=el('origin').value
+ const rows=data.rows.filter(r=>(!who||r[1]===who)&&matches(r,bank)&&(!origin||originKey(r,Number(origin.split('-')[0]))===origin)&&r.slice(0,11).join(' ').toLowerCase().includes(query))
  el('count').textContent=rows.length+' / '+data.rows.length
  if(!rows.length)list.append(node('p','No matching lines. Try another word or reset the filters.'))
  for(const [name,[img,frames,color,alias]] of Object.entries(data.portraits)){
@@ -92,10 +138,11 @@ function render(){
    if(img)h.append(portrait)
    h.append(node('span',name),node('small',alias),node('span',group.length+' entries'))
    const table=node('table'),head=table.createTHead().insertRow(),body=table.createTBody()
-   for(const label of ['Trigger / ID','English · current','简体中文 · 草案'])head.append(node('th',label))
+   for(const label of ['Trigger / ID',...languages])head.append(node('th',label))
    let previous=''
-   for(const [id,actor,source,role,event,en,zh,edit,,revised] of group){
-     const tr=body.insertRow(),key=tr.insertCell(),line=tr.insertCell(),cn=tr.insertCell()
+   for(const r of group){
+     const [id,actor,source,role,event]=r
+     const tr=body.insertRow(),key=tr.insertCell()
      if(['Commentary','Check-in'].includes(source))tr.classList.add('hud')
      const sub=['Standard','Items'].includes(source)?role:source
      if(source==='Items'){tr.classList.add('itemRow');key.append(icon(id.split('.')[1],'item'))}
@@ -103,19 +150,19 @@ function render(){
      if(previous!==sub){tr.classList.add('group');key.append(node('div',sub.toUpperCase(),'sub'))}
      previous=sub
      key.append(document.createTextNode(event))
-     if(revised)key.append(node('span','REVISED','revised'))
      key.append(node('small',id))
-     line.textContent=en
-     if(edit){const d=node('div','','edit');d.append(node('b','TRY　'),document.createTextNode(edit));line.append(d)}
-     cn.lang='zh-Hans';cn.textContent=zh
+     if(r[15])key.append(node('span',r[15]+' · v2','mark'))
+     if(r[17])key.append(node('span','繁 · edited','mark changed'))
+     if(r[16])key.append(node('span',r[16]+' chars','mark long'))
+     wording(tr,r)
    }
    section.append(h,table);list.append(section)
  }
 }
-for(const id of ['actor','bank','query'])el(id).addEventListener('input',render)
-const initial=location.hash.slice(1)
+for(const id of ['actor','bank','origin','query'])el(id).addEventListener('input',render)
+const initial=location.hash==='#changed'?'applied':location.hash.slice(1)
 if(filters.some(([key])=>key===initial))el('bank').value=initial
-el('reset').onclick=()=>{for(const id of ['actor','bank','query'])el(id).value='';render()}
+el('reset').onclick=()=>{for(const id of ['actor','bank','origin','query'])el(id).value='';render()}
 render()
 </script>
 </html>

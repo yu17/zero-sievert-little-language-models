@@ -6,11 +6,13 @@ Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise her in the bunker, pl
 
 **[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Download manual ZIP v0.4.3](https://github.com/yu17/zero-sievert-little-language-models/raw/main/dist/Little-Language-Models-growth-v0.4.3.zip) · [Source on GitHub](https://github.com/yu17/zero-sievert-little-language-models) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
 
-**Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). English dialogue. Solo and co-op.
+**Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). The published v0.4.3 release has English dialogue. Solo and co-op.
+
+**v0.4.4 is in testing.** The [dialogue review](design/dialogue.html) covers English, Simplified Chinese and Traditional Chinese. Token Wafer is now **Tokens** and Tuna Rice Ball is **Rice Ball**. Their item IDs, recipes and effects stay the same. The download above still points to v0.4.3.
 
 ## Meet the companions
 
-| Companion | Animation | Treat | Speed | Prey pursuit |
+| Companion | Animation | Treat in v0.4.3 | Speed | Prey pursuit |
 | --- | --- | --- | ---: | ---: |
 | DeepSeek · whale | Takes off her steel bowl and holds it out | Tuna Rice Ball | 0.85× | 25% |
 | ChatGPT · protective dragon | Flares her wings on alert | Limit Reset Card | 1.00× | 55% |
@@ -48,11 +50,11 @@ Choose one installation method per player. For co-op, everyone needs the DLC and
 
 The [GPU bed](design/bed-studies/gpu-bed.gif) has two spinning fans. Adults and youths curl up on their folded arms for a nap. On the GPU they hover above the fans, with “Zzz” higher overhead. DeepSeek’s steel bowl drops on the side she faces, bounces once and stays on the floor until she wakes. [Digital Poop](design/digital/digital-poop.gif) replaces the two cleanup sprites for all four companions at both ages. Switching to a regular pet restores the original artwork.
 
-In the [v0.4.3 workbench recipes](design/kit.html), one Dog Food and one Tuna Cat Food make two Token Wafers. One Scrap Material and one Relay make a Return Key under **Extras**. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
+In the v0.4.3 workbench recipes, one Dog Food and one Tuna Cat Food make two Token Wafers. One Scrap Material and one Relay make a Return Key under **Extras**. See the [price and nutrition comparison](design/item-balance.md) for all six items. Nina’s stock quantities are unchanged.
 
 Buy all six items from Nina or craft them without upgrading the workbench. Nina restocks at 07:00. Feed any companion a **Token Wafer** or throw the **Return Key** for a game of fetch. All four treats are edible, including Claude’s **Book** and Gemini’s **TPU**.
 
-Choose **Check in** in the bunker to count supplies, ask about the last raid or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [bilingual text review](design/dialogue.html#new). Only English ships in the mod.
+Choose **Check in** in the bunker to count supplies, ask about the last raid or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [three-language text review](design/dialogue.html#new).
 
 ### Previous releases
 
@@ -78,14 +80,20 @@ ruby build.rb
 python3 tools/test_workshop.py
 ```
 
-The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth-<version>.zip` without any Workshop ownership fields. It verifies this package and regenerates the sprite preview, text review and CSV. Local development builds may be ahead of the published release. Run `node tools/test_commentary.js` with Node.js 18+ after building to replay the packaged event handlers against simulated game events. This covers ordering, attribution and cooldowns. In-game testing is still needed for the Catspeak runtime and UI. The Ogg Vorbis files are included. To change the voices, run `python3 tools/voice_study.py` with Python 3.10+ and FFmpeg, then rebuild.
+The build uses [VERSION](VERSION) and writes `dist/Little-Language-Models-growth-<version>.zip` without any Workshop ownership fields. It verifies this package and regenerates the sprite preview, item sheet, text review and CSV. Local development builds may be ahead of the published release. Run `node tools/test_commentary.js` with Node.js 18+ after building to replay the packaged event handlers against simulated game events. This covers ordering, attribution and cooldowns. In-game testing is still needed for the Catspeak runtime and UI. The Ogg Vorbis files are included. To change the voices, run `python3 tools/voice_study.py` with Python 3.10+ and FFmpeg, then rebuild.
+
+### Editing translations
+
+The build combines the English [native lines](content/words.json), [situational lines](content/context.json) and [supplementary strings](content/lang/english.csv) with [Simplified Chinese](content/review-zh-Hans.json) and [Traditional Chinese](content/review-zh-Hant.json). The [check-in menu](content/checkin.json) uses English, Simplified, Traditional order. The Traditional edition started from OpenCC 1.2.0 with the Taiwan phrase dictionary (s2twp) and received manual edits. Edit it directly to preserve those choices. OpenCC is unnecessary at build time or during play.
+
+Keep the same IDs and placeholders across languages. The game selects native speech variants. Local commentary uses Translate when a caption appears. A language change clears composed text and refreshes item descriptions. Check the adoption title again after reloading the mod since it is resolved at registration. [Meme attributions](content/review-memes.json) are review-only and become pending after a wording change.
 
 ### Review and test
 
-- [Item sheet](design/kit.html) · [Pixel art](art/pantry.rb) · [Recipes and Nina’s stock](content/items.script) — Run `ruby tools/kit.rb` to refresh the HTML from the inventory grids.
-- [Text review](design/dialogue.html) · [CSV](design/dialogue.csv) — Download both files together and open the HTML locally. Filter by character, commentary, check-in, food and fetch, changed lines or speaker. Only the English text ships. Preview notes, proposals and optional English edits stay in the review. The offline view reads the packaged labels and tooltips on build.
+- [Item sheet](design/kit.html) · [Pixel art](art/pantry.rb) · [Recipes and Nina’s stock](content/items.script) — Run `ruby tools/kit.rb` to refresh just the sheet from the inventory grids and localized item names.
+- [Text review](design/dialogue.html) · [CSV](design/dialogue.csv) — Download both files together and open the HTML locally. Filter by companion, trigger, meme origin, Revision v2 edits or Traditional Chinese adaptations. The [four longer lines](design/dialogue.html#long) need a visual check in English.
 - [Food, play and situational dialogue](design/interactions.md) — The manual and Workshop builds share all gameplay files. See [local reactions and live checks](design/coop-reactions.md) for the v0.4.3 behavior.
-- [English item labels](content/lang/english.csv) — The game resolves “Book” through a built-in alias for a lowercase debug label. Registering a private descriptor avoids changing that label for other mods.
+- [Localization sources](tools/localization.py) — The v0.4.4 build registers 318 strings per language, including 153 native speech and status lines, 128 situational remarks, eight check-in labels, 12 item strings, four adoption titles and 13 diagnostics. Other language settings use the game's English fallback. Static mod metadata and the missing-API warning stay in English. Names and saved nicknames are unchanged.
 
 The [English](releases/v0.4.3/description-en.txt) and [Simplified Chinese](releases/v0.4.3/description-zh-Hans.txt) Workshop descriptions are saved with the release notes.
 

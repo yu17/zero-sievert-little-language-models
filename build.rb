@@ -25,7 +25,8 @@ voices=JSON.parse(File.read('content/voices.json'))
 words=JSON.parse(File.read('content/words.json'))
 context=JSON.parse(File.read('content/context.json'))
 triggers=JSON.parse(File.read('content/triggers.json'))
-checkin=JSON.parse(File.read('content/checkin.json')).transform_values(&:first)
+checkin=JSON.parse(File.read('content/checkin.json')).keys.to_h{|key| [key,"llm.checkin.#{key}"]}
+remarks=triggers.keys.to_h{|key| [key,chars.keys.map{|actor| "llm.#{actor}.#{key}.1"}]}
 raise 'Missing caption labels' unless triggers.keys==context.keys
 keys=%w[woof woof_big yip growl attack yelp howl whine huff dig crunch bleh dizzy hunt hunt_got hunt_miss heavy praise young_days young_grown young_home]
 raise 'Roster mismatch' unless chars.keys==ADULT.keys && chars.keys==YOUTH.keys && chars.keys==words.keys
@@ -41,11 +42,11 @@ def source(v)
   end
 end
 
-def breed_registration(key,data)
+def breed_registration(name,key,data)
   <<~CS
     if ( PetBreedExists("#{key}") == false ) {
         if ( PetBreedAdd("#{key}", #{source(data)}) == false ) {
-            ModLog("Could not register #{key}")
+            ModLog(Translate("llm.#{name}.log.breed"))
         }
     }
   CS
@@ -72,14 +73,15 @@ def species_registration(name,spec,groups,dest)
   <<~CS
     if ( PetSpeciesExists("#{key}") == false ) {
         let _#{key}_spec = #{source(spec)}
+        StructSet(_#{key}_spec, "title", Translate("llm.#{name}.adopt"))
         let _#{key}_loaded = true
         #{loads.join("\n    ")}
         if ( _#{key}_loaded == false ) {
             StructRemove(_#{key}_spec, "sounds")
-            ModLog("Voice load failed for #{key}. Using DLC audio.")
+            ModLog(Translate("llm.#{name}.log.voice"))
         }
         if ( PetSpeciesAdd("#{key}", _#{key}_spec) == false ) {
-            ModLog("Could not register #{key}")
+            ModLog(Translate("llm.#{name}.log.species"))
         }
     }
   CS
@@ -123,8 +125,12 @@ Dir.mktmpdir do |tmp|
     want=keys+(c['like']=='cat' ? %w[hiss purr] : [])
     raise "Check #{name} word keys" unless want.sort==lines.keys.sort
     raise "Missing growth placeholders" unless lines['young_days'].include?('[N]') && lines['young_grown'].include?('[NAME]')
-    lines.values.flatten.each{|s| raise "Empty or long line #{s}" if s.empty? || s.length>42}
-    spec={name:c['name'],title:"Adopt #{c['name']}",like:c['like'],words:lines,names_f:[c['name']],names_m:[c['name']]}
+    # Keep each variant as its own descriptor so the DLC still chooses the line.
+    bank=lines.to_h do |action,value|
+      ids=Array(value).each_index.map{|i| "llm.#{name}.#{action}.#{i+1}"}
+      [action,value.is_a?(Array) ? ids : ids.first]
+    end
+    spec={name:c['name'],like:c['like'],words:bank,names_f:[c['name']],names_m:[c['name']]}
     scripts[0]<<species_registration(name,spec,voices.fetch(c['like']),dest)
     params={species:kind,name:c['name'],speed:c['speed'],voice:c['voice'],prey:c['prey'],shadow:'small'}
     atlas=data[:atlas][name]={}
@@ -166,16 +172,18 @@ Dir.mktmpdir do |tmp|
       end
       params[age==0 ? :sprites : :puppy_sprites]=strips unless strips.empty?
     end
-    scripts[1]<<breed_registration(breed,params)
+    scripts[1]<<breed_registration(name,breed,params)
   end
   Raster.sheet('design/adults.png',[preview.first],9)
   Raster.sheet('design/comparison.png',preview,9)
   thumbnail(File.join(dest,'icon.png'),preview.first)
   FileUtils.cp('content/CREDITS.md',dest)
-  script=scripts.flatten.join("\n")
+  abort 'Localization export failed' unless system('python3','-B','tools/localization.py',dest)
+  script=%w[english chinese_simplified chinese_traditional].map do |lang|
+    %Q{LanguageAddStrings("#{lang}", "lang/#{lang}.csv")}
+  end.join("\n")+"\n"+scripts.flatten.join("\n")
   item_script=File.read('content/items.script')
   Items.write(dest,item_script)
-  FileUtils.cp_r('content/lang',dest)
   script+="\n"+item_script
   script+=%Q{\nSpriteLoad("fishy_bc_gpu", "home/gpu.png", #{gpu.size}, false, #{BedSleep::ORIGIN.join(', ')})\n}
   script+=%Q{SpriteSetSpeed("fishy_bc_gpu", #{BedSleep::FPS} / 60)\n}
@@ -206,7 +214,7 @@ Dir.mktmpdir do |tmp|
       roster["bc_#{key}"]["bed_#{age}"]=sprite
     end
   end
-  script+="bc_roster = #{source(roster)}\nbc_lines = #{source(context)}\nbc_ui = #{source(checkin)}\n"
+  script+="bc_roster = #{source(roster)}\nbc_lines = #{source(remarks)}\nbc_ui = #{source(checkin)}\n"
   script+=File.read('content/bunker.script')+"\n"
   script+=File.read('content/observations.script')
   File.write(File.join(dest,'init.script'),<<~CS)
@@ -217,7 +225,7 @@ Dir.mktmpdir do |tmp|
     #{script}
     }
   CS
-  description="Adopt DeepSeek, ChatGPT, Claude and Gemini from Nina. Raise them, buy or craft six items and play fetch with a Return Key. Solo and co-op. Requires The Underdogs (and cats) DLC. Noncommercial fan art based on designs by ZipZipPipe and 上善无形."
+  description=identity.fetch("description")
   File.write(File.join(dest,'meta.ini'),<<~META)
     [mod]
     name=#{title}
@@ -237,3 +245,4 @@ end
 puts "Growth #{version}: #{chars.size} species, #{count} companion frames, #{Digital::FRAMES*Digital::SIZES.size} Digital Poop frames, #{words.values.flat_map(&:values).flatten.size} built-in lines."
 abort 'Package verification failed' unless system('python3','tools/verify.py')
 abort 'Text review export failed' unless system('python3','tools/dialogue_review.py')
+require_relative 'tools/kit'

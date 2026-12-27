@@ -13,6 +13,18 @@ bc_silence = func() {
     bc_next = undefined
     bc_show = undefined
 }
+-- The game has reloaded our descriptors before this local event fires.
+-- Drop already composed text without resetting the raid, mute or cooldowns.
+EventAssignFunction("language_changed", func(_language) {
+    bc_silence()
+    bc_hide_prompt()
+    let _i = 0
+    while ( _i < ArrayLength(bc_tips) ) {
+        let _tip = bc_tips[_i]
+        if ( ItemExists(_tip.item) ) { ItemSetDescription(_tip.item, Translate(_tip.key)) }
+        _i += 1
+    }
+})
 bc_forget_pet = func() {
     bc_hide_prompt()
     bc_silence()
@@ -212,7 +224,7 @@ bc_display = func() {
     bc_show = bc_next
     bc_next = undefined
     let _lines = StructGet(bc_lines, bc_show.key)
-    bc_show.text = _lines[bc_actor.pos]
+    bc_show.text = Translate(_lines[bc_actor.pos])
     bc_show.part = 0
     bc_show.until_tick = bc_tick + 12
     if ( bc_show.rank == 4 ) {
@@ -259,7 +271,7 @@ EventAssignFunction("draw_gui", func() {
 
 -- The engine's interaction list handles proximity and the normal pet menu.
 bc_counts = func(_bag, _stash) {
-    let _s = StringReplace(bc_ui.counts, "[B]", String(_bag))
+    let _s = StringReplace(Translate(bc_ui.counts), "[B]", String(_bag))
     return StringReplace(_s, "[S]", String(_stash))
 }
 bc_supplies = func() {
@@ -271,7 +283,7 @@ bc_supplies = func() {
         if ( _s == 0 ) { _key = "supplies_empty" }
     }
     bc_offer(_key, 4, 32)
-    bc_next.detail = bc_ui.wafers + "   " + bc_counts(_b, _s) + "        " + bc_ui.keys + "   " + bc_counts(InventoryItemCount("bc_return_key"), StashItemCount("bc_return_key"))
+    bc_next.detail = Translate(bc_ui.wafers) + "   " + bc_counts(_b, _s) + "        " + Translate(bc_ui.keys) + "   " + bc_counts(InventoryItemCount("bc_return_key"), StashItemCount("bc_return_key"))
 }
 bc_near = func(_player) {
     if ( _player == -1 or !InstanceExists(_player) or !bc_same() ) { return false }

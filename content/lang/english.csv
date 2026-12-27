@@ -1,2 +1,30 @@
 Descriptor,Text
+llm.claude.adopt,Adopt Claude
+llm.claude.log.breed,Could not register bc_claude_01
+llm.claude.log.species,Could not register bc_claude
+llm.claude.log.voice,Voice load failed for bc_claude. Using DLC audio.
+llm.deepseek.adopt,Adopt DeepSeek
+llm.deepseek.log.breed,Could not register bc_deepseek_01
+llm.deepseek.log.species,Could not register bc_deepseek
+llm.deepseek.log.voice,Voice load failed for bc_deepseek. Using DLC audio.
+llm.gemini.adopt,Adopt Gemini
+llm.gemini.log.breed,Could not register bc_gemini_01
+llm.gemini.log.species,Could not register bc_gemini
+llm.gemini.log.voice,Voice load failed for bc_gemini. Using DLC audio.
+llm.gpt.adopt,Adopt ChatGPT
+llm.gpt.log.breed,Could not register bc_gpt_01
+llm.gpt.log.species,Could not register bc_gpt
+llm.gpt.log.voice,Voice load failed for bc_gpt. Using DLC audio.
+llm.item.book.description,Daily nutrition for Claude.
 llm.item.book.name,Book
+llm.item.reset_card.description,ChatGPT crossed out 'Try again in 5 hours' and wrote 'Now'.
+llm.item.reset_card.name,Limit Reset Card
+llm.item.return_key.description,A rubber keycap. Throw it and hope the name checks out.
+llm.item.return_key.name,Return Key
+llm.item.token.description,A handful of fresh Tokens for any little model. Put them in the bowl or snack on them yourself.
+llm.item.token.name,Tokens
+llm.item.tpu.description,Gemini asked for chips. This is what she meant.
+llm.item.tpu.name,TPU
+llm.item.tuna_rice.description,DeepSeek calls this a snack. She measures meals in basins.
+llm.item.tuna_rice.name,Rice Ball
+llm.mod.nina,Nina unavailable. Use the Food and Extras workbench tabs.
