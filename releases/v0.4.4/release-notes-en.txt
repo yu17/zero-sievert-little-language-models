@@ -1,0 +1,14 @@
+[b]Little Language Models v0.4.4 — Chinese Localization & Dialogue Rewrite[/b]
+
+[list]
+[*][b]Added Simplified & Traditional Chinese:[/b] Companion dialogue, growth messages, check-in menus, and item names/tooltips now follow your game language (other languages default to English).
+[*][b]Dialogue Rewrite:[/b] Rewrote 176 English lines (93 standard lines including one growth message, plus 83 situational remarks). The Chinese versions also have their own localized jokes instead of direct translations—try asking Gemini to be quiet.
+[*][b]Item Renames:[/b] Renamed [b]Token Wafer → Tokens[/b] and [b]Tuna Rice Ball → Rice Ball[/b]. Item IDs, prices, recipes, and effects are unchanged, so these renames don’t affect v0.4.3 saves.
+[*][b]Language Switching & Co-op:[/b] Switching languages in-game immediately refreshes item descriptions and clears active and queued mod commentary while keeping your Quiet toggle and dialogue cooldowns intact. In co-op, each player only sees their own companion's extra remarks in their chosen language.
+[/list]
+
+[b]Notes:[/b]
+[list]
+[*]If Nina's adoption screen title is still stuck in the previous language after switching, restart the game.
+[*]For co-op, everyone needs to be on v0.4.4 (players can still use different game languages).
+[/list]

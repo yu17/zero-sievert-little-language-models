@@ -1,0 +1,31 @@
+[b]小 語 言 模 型 (Little Language Models)[/b] 在原版寵物 DLC 的基礎上，新增四位大型語言模型的擬人角色——[b]DeepSeek[/b]、[b]ChatGPT[/b]、[b]Claude[/b] 和 [b]Gemini[/b]。每位夥伴都有專屬的幼年與成年像素動畫、台詞和零食，還有一些小細節等你發現。
+
+[b]前置需求：[/b]Mod API 5。領養夥伴需要 [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url]。支援單人遊玩與多人連線。
+
+[h2]模組內容[/h2]
+[list]
+[*][b]四位新夥伴：[/b]DeepSeek（鯨魚娘，專屬零食[b]三角飯糰[/b]）、ChatGPT（防禦龍，專屬零食[b]額度重置卡[/b]）、Claude（大小姐，專屬零食[b]書[/b]）、Gemini（極其貓，專屬零食 [b]TPU 晶片[/b]）。
+[*][b]共用道具：[/b]四位夥伴都能吃的 [b]Token[/b] 和玩具 [b]Enter 鍵[/b]（按 Enter 送出，丟 Return 看她會不會撿回來）。
+[*][b]動畫與音效：[/b]四位角色的幼年和成年動作共 820 幀，另有顯示卡床上的睡姿、會閃爍的數位便便等動畫，以及 38 段原創擬聲。
+[*][b]語言與離線支援：[/b]支援繁體中文、簡體中文和英文（依遊戲語言切換，其他語言預設為英文）。不同語言各有自己的梗。所有台詞都已事先寫好，離線就能用，不需要 API 金鑰。
+[/list]
+
+[h2]如何領養[/h2]
+[list]
+[*]請先確認已購買 [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url]。
+[*]在工作坊訂閱後，記得在遊戲的 Mods 選單啟用本模組。進入地堡（Bunker）後找 Nina 領養，第一次領養前要先完成原版 DLC 的相關任務。
+[*]主食、Enter 鍵和四種零食都能直接向 Nina 購買，也能自己做，無須升級工作台。
+[*]和原版寵物一樣，夥伴各有自己的口味。雖然各有專屬零食，四種零食其實誰都能吃（包括那本書）。吃東西或撿回玩具時，有機會聽到各自的台詞。
+[*]靠近夥伴選[b]聊兩句[/b]，可以清點背包和倉庫的 Token 與 Enter 鍵（功能還會再調整），也可以請她[b]多聊幾句[/b]或[b]安靜一些[/b]。上次成功撤離前若有值得一提的事，還能聊聊那次行動。
+[*]多人連線也有專屬台詞與互動，後續還會再加。只有你看得到自己夥伴的額外吐槽和聊天回覆。連線時請確認全員使用相同版本的模組，建議每位玩家都安裝 DLC。
+[*]如果之前是手動安裝，改用工作坊版前請先關閉遊戲，將舊版移出 Mods 資料夾再訂閱。
+[/list]
+
+[h2]原始檔與致謝[/h2]
+[url=https://github.com/yu17/zero-sievert-little-language-models]GitHub 專案（原始檔、動畫預覽與建置說明）[/url]
+
+角色像素造型由 fishy 參考 [url=https://www.pixiv.net/artworks/148186519]ZipZipPipe 的《AI娘化》[/url]與[url=https://www.bilibili.com/video/BV1tE9XBbErS/]《大AI和小AI們》[/url]重新繪製。DeepSeek 的女僕造型由 ZipZipPipe 以[url=https://space.bilibili.com/4456176]上善无形[/url]原創的鯨魚娘角色「溟月」為基礎進行二次創作。[url=https://aigengtu.com/zh/meme/1069]鋼盆造型參考圖[/url]由梗鯨收錄（未標示原作者）。
+
+模組內的地堡服裝、道具與幼年、成年兩套動畫均重新製作。四位角色的二創美術部分皆依 [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0（姓名標示－非商業性－相同方式分享）[/url]條款釋出。原作權利歸各自創作者所有，完整署名請見模組內的 CREDITS.md。
+
+本作為非官方、非商業的同人作品，與 CABO Studio、DeepSeek、OpenAI、Anthropic 及 Google 均無隸屬或合作關係。

@@ -1,0 +1,31 @@
+[b]Little Language Models[/b] builds on the pet DLC by adding four anthropomorphic AI companions to ZERO Sievert: [b]DeepSeek[/b], [b]ChatGPT[/b], [b]Claude[/b], and [b]Gemini[/b]. Each comes with custom young/adult pixel animations, dialogue, and a themed treat—plus plenty of small details to find along the way.
+
+[b]Requires:[/b] Mod API 5. You need [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url] to adopt a companion. Works in both solo and co-op.
+
+[h2]What's Included[/h2]
+[list]
+[*][b]Four Companions:[/b] DeepSeek (treat: [b]Rice Ball[/b]), ChatGPT (treat: [b]Limit Reset Card[/b]), Claude (treat: [b]Book[/b]), and Gemini (treat: [b]TPU[/b]).
+[*][b]Shared Items:[/b] [b]Tokens[/b] (shared food) and a [b]Return Key[/b] fetch toy.
+[*][b]Custom Art & Audio:[/b] 820 frames of original pixel animation across both ages, plus GPU bed naps, glitchy Digital Poop, and 38 custom voice clips.
+[*][b]Languages & Offline Support:[/b] Supports English, Simplified Chinese, and Traditional Chinese (follows your game language, defaults to English). Jokes are localized per language rather than literally translated. Everything is prewritten and runs completely offline—no API key or AI service needed.
+[/list]
+
+[h2]How to Adopt[/h2]
+[list]
+[*]Make sure you own [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url].
+[*]Subscribe on the Workshop and enable [b]Little Language Models[/b] in the in-game Mods menu. Head to Nina in the bunker to adopt them (if it's your first time adopting, you'll need to finish the base DLC quest first).
+[*]All six items (food, treats, and the Return Key) can be bought from Nina or crafted at the basic workbench—no upgrades required.
+[*]Just like vanilla pets, they have individual food preferences. Any companion can eat all four treats, even the Book. Feeding them or playing fetch can trigger companion-specific lines.
+[*]Walk up to your companion and select [b]Check in[/b] to count Tokens and Return Keys in your bag and stash (WIP), ask about your last raid when available, or toggle between [b]Quiet[/b] and [b]Talkative[/b].
+[*]Co-op includes multiplayer reactions (more in progress). Extra commentary and check-in replies are only visible to you. Everyone in the lobby must use the same mod version. We recommend that everyone own the DLC.
+[*]Switching from a manual ZIP install? Close the game and remove the old folder from [i]Mods[/i] before subscribing.
+[/list]
+
+[h2]Source & Credits[/h2]
+[url=https://github.com/yu17/zero-sievert-little-language-models]GitHub Repository (source files, sprite previews, and build instructions)[/url]
+
+Pixel art by fishy, redrawn for ZERO Sievert based on [url=https://www.pixiv.net/artworks/148186519]ZipZipPipe’s character designs[/url] and [url=https://www.bilibili.com/video/BV1tE9XBbErS/]group introduction[/url]. ZipZipPipe’s DeepSeek maid design is adapted from the whale character 溟月 by [url=https://space.bilibili.com/4456176]上善无形[/url]. The [url=https://aigengtu.com/zh/meme/1069]steel bowl reference[/url] is archived by 梗鲸 (original artist unlisted).
+
+Bunker outfits, props, and both age animations were redesigned from scratch. Our artwork contributions for all four companions are shared under [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0[/url]. Original creators retain all rights to their work; see CREDITS.md in the mod folder for full attribution.
+
+Unofficial, noncommercial fan project. Not affiliated with CABO Studio, DeepSeek, OpenAI, Anthropic, or Google.

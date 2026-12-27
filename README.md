@@ -6,7 +6,7 @@ Adopt DeepSeek, ChatGPT, Claude or Gemini from Nina. Raise her in the bunker, pl
 
 **[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860904958)** · [Download manual ZIP v0.4.3](https://github.com/yu17/zero-sievert-little-language-models/raw/main/dist/Little-Language-Models-growth-v0.4.3.zip) · [Source on GitHub](https://github.com/yu17/zero-sievert-little-language-models) · [Sprite preview](Preview.html) · [Voice samples](design/voices/listening-reel.mp3) · [Credits](content/CREDITS.md)
 
-**Requires** ZERO Sievert with Mod API 5 and [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/). The published v0.4.3 release has English dialogue. Solo and co-op.
+**Requires** ZERO Sievert with Mod API 5. You need [The Underdogs (and cats) DLC](https://store.steampowered.com/app/5744750/) to adopt a companion. The published v0.4.3 release has English dialogue. Solo and co-op.
 
 **v0.4.4 is in testing.** The [dialogue review](design/dialogue.html) covers English, Simplified Chinese and Traditional Chinese. Token Wafer is now **Tokens** and Tuna Rice Ball is **Rice Ball**. Their item IDs, recipes and effects stay the same. The download above still points to v0.4.3.
 
@@ -27,7 +27,7 @@ The four companions have 820 frames of pixel animation across both ages, plus ne
 
 **Upgrading from a version older than v0.4.2?** The Workshop listing stays the same. The install folder is now `Little Language Models/` and the in-game mod ID is `fishy.littlelanguagemodels`. Back up your save first. Earlier mod data may not carry over, and older saves may report “Mods are off”. Move any earlier manual copy out of `Mods/` and enable only the new copy before loading.
 
-Choose one installation method per player. For co-op, everyone needs the DLC and the same version enabled. Workshop and manual installations of v0.4.3 can play together.
+Choose one installation method per player. For co-op, everyone must enable the same mod version. We recommend that everyone own the DLC. Workshop and manual installations of v0.4.3 can play together.
 
 ### Steam Workshop (recommended)
 
@@ -54,7 +54,7 @@ In the v0.4.3 workbench recipes, one Dog Food and one Tuna Cat Food make two Tok
 
 Buy all six items from Nina or craft them without upgrading the workbench. Nina restocks at 07:00. Feed any companion a **Token Wafer** or throw the **Return Key** for a game of fetch. All four treats are edible, including Claude’s **Book** and Gemini’s **TPU**.
 
-Choose **Check in** in the bunker to count supplies, ask about the last raid or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [three-language text review](design/dialogue.html#new).
+Choose **Check in** in the bunker to count Token Wafers and Return Keys in your bag and stash, ask about the last raid when available or switch between **Quiet** and **Talkative**. In co-op, only the owner sees these replies and extra remarks. See [dialogue triggers](design/dialogue-pacing.md), [co-op behavior](design/coop-reactions.md) and the [three-language text review](design/dialogue.html#new).
 
 ### Previous releases
 

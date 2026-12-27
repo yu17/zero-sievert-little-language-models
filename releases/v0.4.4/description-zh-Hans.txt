@@ -1,0 +1,31 @@
+[b]小 语 言 模 型 (Little Language Models)[/b] 在原版宠物 DLC 的基础上，新增四位大语言模型的拟人角色——[b]DeepSeek[/b]、[b]ChatGPT[/b]、[b]Claude[/b] 以及 [b]Gemini[/b]。每位角色都包含全新制作的幼年/成年像素动画、台词及专属零食，更多小细节等你发现。
+
+[b]前置需求：[/b]Mod API 5。领养伙伴需要 [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url]。支持单人及多人联机。
+
+[h2]模组内容[/h2]
+[list]
+[*][b]四位新伙伴：[/b]DeepSeek（鲸鱼娘，专属零食[b]三角饭团[/b]）、ChatGPT（防御龙，专属零食[b]额度重置卡[/b]）、Claude（大小姐，专属零食[b]书[/b]）、Gemini（极其猫，专属零食[b]TPU 芯片[/b]）。
+[*][b]通用道具：[/b]共享口粮 [b]Token[/b] 和互动玩具[b]回车键[/b]（扔出去看看它认不认得这个“回”字）。
+[*][b]动画与音效：[/b]四位角色幼年和成年共计 820 帧原创像素动画，另有显卡床睡姿、会花屏的电子便便等动画，搭配 38 段原创拟声。
+[*][b]多语言与离线可用：[/b]现已支持简体中文、繁体中文和英文（跟随游戏语言，其他语言默认英文），不同语言的梗也会有所区别。所有台词均为本地预置，离线就能用，不需要 API 密钥。
+[/list]
+
+[h2]如何领养[/h2]
+[list]
+[*]确保您已购买 [url=https://store.steampowered.com/app/5744750/]The Underdogs (and cats) DLC[/url]。
+[*]在 Workshop 订阅后，确保在游戏内的 Mods 菜单中启用本 mod。进入地堡（Bunker）后即可前往 Nina 处领养（初次领养需先完成原版 DLC 的相应任务）。
+[*]宠物食物、回车键和专属零食都可以直接向 Nina 购买，也可以自己手搓，无需升级工作台。
+[*]和原版宠物一样，小伙伴各有口味。虽然各有专属零食，但四样其实谁都能吃（包括那本书）。喂食或捡回玩具时，有机会触发各自的专属台词。
+[*]走近小伙伴选[b]聊两句[/b]，可以清点背包和仓库里的 Token 和回车键（待升级），也可以让它[b]多聊几句[/b]或[b]安静一些[/b]。上次成功撤离前要是发生了点特别的事，还能聊聊上次行动。
+[*]多人联机也有对应的台词和互动（更多互动持续添加中）。伙伴的额外评论和聊天回复仅自己可见。联机时请确保全员使用同一版本的 mod，建议每位玩家都安装 DLC。
+[*]如果之前使用的是手动安装版，切换到创意工坊版前请先退出游戏，将旧版移出 Mods 文件夹后再订阅。
+[/list]
+
+[h2]源文件与致谢[/h2]
+[url=https://github.com/yu17/zero-sievert-little-language-models]GitHub 仓库（源文件、动画预览与构建说明）[/url]
+
+角色像素形象由 fishy 参考 [url=https://www.pixiv.net/artworks/148186519]ZipZipPipe 的《AI娘化》[/url]和[url=https://www.bilibili.com/video/BV1tE9XBbErS/]《大AI和小AI们》[/url]重新绘制。其中 DeepSeek 的女仆造型由 ZipZipPipe 基于[url=https://space.bilibili.com/4456176]上善无形[/url]的原创鲸鱼娘角色「溟月」二创；[url=https://aigengtu.com/zh/meme/1069]钢盆造型参考图[/url]来自梗鲸收录（原作者未标注）。
+
+模组内的地堡服饰、道具以及幼年/成年两套动画均为重新制作。四位角色的二创美术部分均按 [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0（署名－非商业性使用－相同方式共享）[/url]协议分享。原作版权归各自创作者所有，完整署名见模组内的 CREDITS.md。
+
+本作为非官方、非商业同人作品，与 CABO Studio、DeepSeek、OpenAI、Anthropic 及 Google 均无隶属或合作关系。
